@@ -41,7 +41,7 @@ copiar() {
     rm -rf "${TRAB:?}/site/$item"; cp -r "$SITE/$item" "$TRAB/site/$item"
   done
   ln -sfn "$AQUI/node_modules" "$TRAB/site/node_modules"
-  sed -i "s#\"SUPABASE_URL\": \"\"#\"SUPABASE_URL\": \"http://localhost:$P_SUPA\"#; s#\"SUPABASE_PUBLISHABLE_KEY\": \"\"#\"SUPABASE_PUBLISHABLE_KEY\": \"sb_publishable_teste\"#" "$TRAB/site/wrangler.jsonc"
+  sed -i "s#\"SUPABASE_URL\": \"[^\"]*\"#\"SUPABASE_URL\": \"http://localhost:$P_SUPA\"#; s#\"SUPABASE_PUBLISHABLE_KEY\": \"[^\"]*\"#\"SUPABASE_PUBLISHABLE_KEY\": \"sb_publishable_teste\"#" "$TRAB/site/wrangler.jsonc"
   sed -i "s#https://\*.supabase.co#http://localhost:$P_SUPA#" "$TRAB/site/public/_headers"
   printf 'SUPABASE_SECRET_KEY=sb_secret_teste\nGOOGLE_SCRIPT=http://localhost:%s\n' "$P_GOOGLE" >"$TRAB/site/.dev.vars"
 }

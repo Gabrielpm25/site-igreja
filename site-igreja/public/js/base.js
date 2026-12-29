@@ -69,6 +69,8 @@ export function janela({ titulo, corpo, botao, perigo = false, salvar, aoAbrir }
   document.body.append(el);
   aoAbrir?.(form);
   el.showModal();
+  // Em uma janela que rola, o navegador deixa o foco na rolagem. Quem inclui já começa a escrever.
+  if (document.activeElement === form) form.querySelector('input,select,textarea,button')?.focus();
 }
 
 // Trata envio, botão ocupado e mensagem de erro de qualquer formulário.
@@ -78,10 +80,12 @@ export function enviarFormulario(form, enviar) {
     const erro = form.querySelector('[role=alert]');
     const botao = form.querySelector('button:not([type=button])');
     erro.hidden = true;
-    const invalido = form.querySelector(':invalid');
+    const invalido = form.querySelector(':invalid:not(fieldset)');
     if (invalido) {
       erro.textContent = invalido.dataset.falta || invalido.validationMessage;
       erro.hidden = false;
+      const fechado = invalido.closest('details:not([open])');
+      if (fechado) fechado.open = true;
       invalido.focus();
       return;
     }
@@ -126,6 +130,8 @@ export const dataCurta = (iso) => maiuscula(paraData(iso).toLocaleDateString('pt
 // Com espaços fixos, para "2 de janeiro" não se partir em duas linhas.
 export const diaEMes = (iso) => paraData(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }).replaceAll(' ', '\u00a0');
 export const diaMes = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+// O ano da data, só quando não é o atual; no ano atual ele não faz falta.
+export const outroAno = (iso) => (iso.slice(0, 4) === hoje().slice(0, 4) ? '' : iso.slice(0, 4));
 export const horaCurta = (hora) => (hora ? hora.slice(0, 5) : '');
 
 // Junta os itens de cada data: [['2027-01-02', [item, item]], ...]

@@ -23,18 +23,18 @@ export const lapis = (atributo, nome) => html`<button type="button" class="lapis
 export const vazio = (desenho, texto) => html`<p class="vazio">${icone(desenho)}${texto}</p>`;
 
 // Grupo que fica fechado até a pessoa tocar, para não encher a tela.
-export const recolhido = (titulo, total, conteudo) => total > 0 && html`<details class="recolhido">
+export const recolhido = (titulo, total, conteudo, aberto = false) => total > 0 && html`<details class="recolhido" data-grupo="${titulo}" ${aberto ? 'open' : ''}>
   <summary>${titulo}<span>${total}</span>${icone('proximo')}</summary>${conteudo}</details>`;
 
-// A data como uma folhinha de calendário.
-export function folhinha(data) {
+// A data como uma folhinha de calendário. O `ano` entra nas listas que passam de um ano para outro.
+export function folhinha(data, ano) {
   const d = paraData(data);
   const parte = (opcao) => d.toLocaleDateString('pt-BR', opcao).replace('.', '');
   return html`<h2 class="folhinha ${d.getDay() === 6 ? 'sabado' : ''}" aria-label="${dataLonga(data)}">
-    <span>${data === hoje() ? 'hoje' : parte({ weekday: 'short' })}</span><b>${d.getDate()}</b><span>${parte({ month: 'short' })}</span></h2>`;
+    <span>${data === hoje() ? 'hoje' : parte({ weekday: 'short' })}</span><b>${d.getDate()}</b><span>${parte({ month: 'short' })}</span>${ano && html`<span>${ano}</span>`}</h2>`;
 }
-export const jornada = (data, conteudo) =>
-  html`<section class="jornada">${folhinha(data)}<div>${conteudo}</div></section>`;
+export const jornada = (data, conteudo, ano) =>
+  html`<section class="jornada">${folhinha(data, ano)}<div>${conteudo}</div></section>`;
 
 // Um evento da agenda, com o caminho para abrir a página dele.
 export const programa = (e, conteudo) => html`<article class="programa">

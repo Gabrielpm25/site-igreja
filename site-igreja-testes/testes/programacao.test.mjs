@@ -2,7 +2,8 @@
 import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { CELULAR, abrirJanela, confirmar, criarPessoa, entrar, erros, gravou, ir, limparAno, passo, quantos, redesenhou, salvar, servidor, texto, textos } from './apoio.mjs';
+import { poder } from '../dados.mjs';
+import { CELULAR, abrirJanela, confirmar, criarPessoa, entrar, erros, excluirAberto, gravou, ir, limparAno, passo, quantos, redesenhou, salvar, servidor, texto, textos } from './apoio.mjs';
 
 const ANO = 2031; // só este arquivo usa este ano
 const marca = randomUUID().slice(0, 5);
@@ -11,7 +12,7 @@ let p, admin, tania;
 
 before(async () => {
   await limparAno(ANO);
-  [admin, tania] = await Promise.all([criarPessoa(`Gerente ${marca}`, { papel: 'admin' }), criarPessoa(`Tânia ${marca}`, { areas: ['escalas'] })]);
+  [admin, tania] = await Promise.all([criarPessoa(`Gerente ${marca}`, { papel: 'admin' }), criarPessoa(`Tânia ${marca}`, { permissoes: poder(['escalas'], 'criar', 'editar') })]);
   p = await entrar(admin);
 });
 const eventos = (titulo) => gravou(servidor.from('eventos').select('*').eq('titulo', titulo).gte('data', `${ANO}-01-01`).lte('data', `${ANO}-12-31`).order('data'));
@@ -104,7 +105,7 @@ passo('As tags mudam pelo site, e o calendário acompanha', async () => {
   assert.equal(await quantos(p, `[data-dia="${ANO}-07-15"] i.cor-rosa`), 1);
   await ir(p, 'tags');
   await abrirJanela(p, `[aria-label="Editar Vigília ${marca}"]`);
-  await redesenhou(p, () => p.click('dialog [data-excluir]'));
+  await excluirAberto(p);
   await ir(p, `agenda/${ANO}`);
   assert.equal(await quantos(p, `[data-dia="${ANO}-07-15"] i.cor-nenhuma`), 1, 'excluir a tag não apaga o evento');
   assert.ok((await textos(p, '.legenda li')).includes('Sem tag'));
@@ -154,7 +155,7 @@ passo('Monta a liturgia e muda a ordem', async () => {
   assert.deepEqual(gravada.map((l) => l.momento), ['Recepção', 'Oração', 'Abertura', 'Louvor', 'Mensagem']);
 
   await abrirJanela(p, '[aria-label="Editar Louvor"]');
-  await redesenhou(p, () => p.click('dialog [data-excluir]'));
+  assert.equal(await excluirAberto(p), 'Excluir Louvor?');
   assert.deepEqual(await ordemNaTela(), ['Recepção', 'Oração', 'Abertura', 'Mensagem']);
 });
 
@@ -240,6 +241,76 @@ passo('Copia a liturgia e a escala de outro evento', async () => {
   assert.ok((await texto(p, '.ordem')).endsWith('Mensagem Você'), 'a liturgia já mostra quem veio na escala');
 });
 
+const nomesDosBotoes = (seletor) => p.locator(seletor).evaluateAll((todos) => todos.map((b) => b.ariaLabel ?? b.innerText.trim()));
+const dataNoPrograma = () => p.locator('.programa:has(.editando) .folhinha').getAttribute('aria-label');
+
+passo('A aba Liturgia monta, edita e muda a ordem sem abrir o evento', async () => {
+  await ir(p, `liturgia/${ANO}-01`);
+  assert.equal(await texto(p, 'h1'), `Liturgia de janeiro de ${ANO}`);
+  assert.deepEqual(await textos(p, '.programa h3'), [CULTO, CULTO]);
+  assert.deepEqual(await textos(p, '.dobra summary'), ['Ver a liturgia'], 'só o dia mais próximo já vem aberto');
+
+  await abrirJanela(p, '[data-montar]');
+  assert.deepEqual((await textos(p, '.escolher button:visible')).slice(0, 2), [`Ensaio ${marca} Domingo, 12/01, às 08:30`, `${CULTO} Sábado, 18/01, às 10:30`], 'só os eventos sem liturgia');
+  assert.equal(await quantos(p, '.escolher button:visible'), 8);
+  await p.click('[data-mais]');
+  assert.equal(await quantos(p, '.escolher button:visible'), 32);
+  await redesenhou(p, () => p.click('.escolher button >> nth=1'));
+  assert.equal(await dataNoPrograma(), `Sábado, 18 de janeiro de ${ANO}`);
+  assert.equal(await texto(p, '.editando .vazio'), 'Ainda sem liturgia');
+  assert.deepEqual(await nomesDosBotoes('.editando button'), ['Incluir momento', 'Copiar de outro evento', 'Pronto']);
+
+  await abrirJanela(p, '.editando [data-copiar]');
+  await salvar(p);
+  assert.deepEqual(await textos(p, '.editando .ordem strong'), ['Recepção', 'Oração', 'Abertura', 'Mensagem']);
+  await redesenhou(p, () => p.click('.editando [data-ordenar]'));
+  await redesenhou(p, () => p.click('.editando [aria-label="Subir Abertura"]'));
+  assert.equal(await quantos(p, '[data-pronto]'), 0, 'um Pronto de cada vez');
+  await redesenhou(p, () => p.click('.editando [data-ordenar]'));
+  await incluirMomento('hino', '11:30', { momento: 'Final', hino: '12' });
+  await p.click('[data-pronto]');
+  assert.equal(await quantos(p, '.editando'), 0);
+  assert.deepEqual(await textos(p, '.dobra[open] .ordem strong'), ['Recepção', 'Abertura', 'Oração', 'Mensagem', 'Final'], 'continua aberto depois do Pronto');
+  assert.equal(await quantos(p, '.dobra:not([open])'), 1);
+});
+
+passo('A aba Escalas monta em outro mês, exclui e cria o evento que falta', async () => {
+  await ir(p, `escalas/${ANO}-01`);
+  await abrirJanela(p, '[data-montar]');
+  while (await p.isVisible('[data-mais]')) await p.click('[data-mais]');
+  await redesenhou(p, () => p.click(`.escolher button:has-text("Semana ${marca}")`));
+  assert.equal(await texto(p, 'h1'), `Escalas de julho de ${ANO}`, 'vai para o mês do evento');
+  assert.deepEqual(await nomesDosBotoes('.editando button'), ['Escalar pessoa', 'Copiar de outro evento', 'Pronto']);
+  await escalar('Som', tania.nome);
+  assert.deepEqual(await textos(p, '.editando li'), [`Som ${tania.nome}`]);
+  await abrirJanela(p, '.editando [aria-label="Editar Som"]');
+  assert.equal(await excluirAberto(p), 'Excluir Som?');
+  assert.equal(await texto(p, '.editando .vazio'), 'Ainda sem escala');
+  await p.click('[data-pronto]');
+  assert.equal(await texto(p, '.vazio'), 'Nenhuma escala ainda');
+
+  await abrirJanela(p, '[data-montar]');
+  await p.click('dialog [data-novo]');
+  await p.waitForSelector('dialog [name=titulo]');
+  assert.equal(await p.inputValue('[name=data]'), `${ANO}-07-01`);
+  await p.fill('[name=titulo]', `Retiro ${marca}`);
+  await p.fill('[name=data]', `${ANO}-08-05`);
+  await p.selectOption('[name=repetir]', '7');
+  await p.fill('[name=ate]', `${ANO}-08-31`);
+  await salvar(p);
+  assert.equal(await texto(p, 'h1'), `Escalas de agosto de ${ANO}`);
+  assert.equal(await dataNoPrograma(), `Terça-feira, 5 de agosto de ${ANO}`, 'de uma repetição, abre o primeiro');
+  await gravou(servidor.from('eventos').delete().eq('titulo', `Retiro ${marca}`));
+
+  await ir(p, `escalas/${ANO}-01`);
+  assert.equal(await quantos(p, '.editando'), 0);
+  await p.click('[data-abrir] >> nth=0');
+  assert.equal(await quantos(p, '.editando'), 1);
+  await ir(p, 'inicio');
+  await ir(p, `escalas/${ANO}-01`);
+  assert.equal(await quantos(p, '.editando'), 0, 'sair da aba encerra a edição');
+});
+
 passo('Muda e exclui "este e os próximos"', async () => {
   const lista = await eventos(CULTO);
   await ir(p, `evento/${lista[1].id}`);
@@ -259,7 +330,7 @@ passo('Muda e exclui "este e os próximos"', async () => {
   assert.equal(await texto(p, 'h1'), `Agenda de ${ANO}`);
   assert.equal((await eventos(`${CULTO} novo`)).length, 40);
   const mudancas = await gravou(servidor.from('historico').select('acao, item').eq('perfil_id', admin.id).eq('area', 'agenda').like('item', '%repetições'));
-  assert.deepEqual(mudancas.map((h) => h.acao).sort(), ['alterou', 'excluiu', 'incluiu', 'incluiu'], 'uma linha por repetição, não uma por evento');
+  assert.deepEqual(mudancas.map((h) => h.acao).sort(), ['alterou', 'excluiu', 'incluiu', 'incluiu', 'incluiu'], 'uma linha por repetição, não uma por evento');
 });
 
 passo('Mudar o dia de uma repetição leva os próximos junto', async () => {
@@ -291,20 +362,31 @@ passo('Quem edita só as escalas vê o resto sem botões de editar', async () =>
   await ir(q, `evento/${id}`);
   assert.equal(await quantos(q, '[data-momento], [data-ordenar], [data-editar], [data-apagar]'), 0);
   assert.equal(await quantos(q, '.lapis[data-escala]'), 5);
+  await abrirJanela(q, '.lapis[data-escala]');
+  assert.equal(await quantos(q, 'dialog [data-excluir]'), 0, 'editar não dá o direito de excluir');
+  await q.click('[data-fechar]');
 
   await ir(q, `escalas/${ANO}-01`);
   assert.equal(await texto(q, 'h1'), `Escalas de janeiro de ${ANO}`);
   assert.deepEqual(await textos(q, '.escolha a'), ['Próximas', 'Dezembro', 'Janeiro', 'Fevereiro']);
   assert.equal(await quantos(q, '.programa'), 2);
   assert.equal(await quantos(q, '.voce'), 5, 'duas funções em cada culto e um momento da liturgia');
-  await q.click('.recolhido summary');
-  assert.ok((await textos(q, '.recolhido li strong')).includes(`Ensaio ${marca}`), 'mostra o que falta escalar');
+  await abrirJanela(q, '[data-montar]');
+  assert.equal(await quantos(q, 'dialog [data-novo]'), 0);
+  assert.equal(await texto(q, 'dialog .dica'), 'O evento não está aqui? Peça a quem cuida da Agenda para criar.');
+  await q.click('[data-fechar]');
   await q.click('[data-minhas]');
   assert.equal(await quantos(q, '.programa'), 2);
   await redesenhou(q, () => q.click(`.escolha a:text("Fevereiro")`));
-  assert.equal(await texto(q, '.vazio'), 'Você não está na escala');
+  assert.equal(await texto(q, '.vazio'), 'Nenhuma escala com o seu nome');
   await q.click('[data-minhas]');
   assert.equal(await texto(q, '.vazio'), 'Nenhuma escala ainda');
+
+  await ir(q, `liturgia/${ANO}-01`);
+  assert.equal(await quantos(q, '.programa'), 3);
+  assert.equal(await quantos(q, '[data-montar], [data-abrir], [data-momento]'), 0, 'na Liturgia, só lê');
+  await q.click('[data-minhas]');
+  assert.equal(await quantos(q, '.programa'), 2);
 });
 
 passo('Evento que não existe mais', async () => {

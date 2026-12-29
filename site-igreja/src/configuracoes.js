@@ -1,6 +1,7 @@
 // Parte técnica do site: backup, Google Drive, Holyrics e o programa "Preparar culto", do
 // computador da mídia. As chaves ficam na tabela configuracoes, que só este servidor lê.
-// No site local, env.LOCAL dá acesso às pastas do computador: pasta, completo() e guardar().
+// No site local, env.LOCAL dá acesso às pastas do computador: pasta, completo(), guardar() e
+// mostrarPrograma().
 import { Erro, comoServidor, json, lerCorpo, registrar, respostaDoSupabase } from './comum.js';
 
 const PORTA_PADRAO = 3500;
@@ -164,6 +165,11 @@ export async function configurar(request, env, eu, parte) {
     case 'PUT pasta': return salvarPasta(request, env, eu);
     case 'PUT holyrics': return salvarHolyrics(request, env, eu);
     case 'GET programa': return json({ chave: await chaveDe(env, 'programa') });
+    // No site local não é preciso baixar: o programa já está em uma pasta deste computador.
+    case 'POST programa':
+      if (!env.LOCAL) return null;
+      await env.LOCAL.mostrarPrograma();
+      return json({ ok: true });
     // Uma chave nova faz os programas já baixados pararem de funcionar.
     case 'DELETE programa':
       await guardar(env, 'programa', { chave: '' });

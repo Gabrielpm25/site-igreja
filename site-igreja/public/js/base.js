@@ -114,8 +114,6 @@ export const somarDias = (iso, dias) => {
   d.setDate(d.getDate() + dias);
   return paraIso(d);
 };
-// Dias de `de` até `ate`; arredonda por causa do horário de verão.
-export const diasEntre = (de, ate) => Math.round((paraData(ate) - paraData(de)) / 864e5);
 
 export const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -143,6 +141,9 @@ export const primeiroNome = (nome) =>
   nome.trim().match(/^(?:(?:\S+\.|pastor|irm[ãa]o?|dona|seu)\s+)?\S+/i)[0];
 
 export const semAcento = (t) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+
+// "Escalas, Liturgia e Visitantes"
+export const emLista = (nomes) => new Intl.ListFormat('pt-BR').format(nomes);
 
 export const opcoes = (lista, atual) => html`${lista.map(([valor, nome]) =>
   html`<option value="${valor}" ${valor === atual ? 'selected' : ''}>${nome}</option>`)}`;

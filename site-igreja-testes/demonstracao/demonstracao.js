@@ -3,8 +3,8 @@ import { createClient, responder } from './supabase-simulado.js';
 import { criarDados, criarPessoas, emailDe } from './dados.js';
 
 const PESSOAS = [
-  ['Gabriel', 'Gabriel, administrador'], ['Helena', 'Helena, edita agenda, liturgia e anúncios'],
-  ['Lucas', 'Lucas, edita escalas'], ['Carlos', 'Carlos, membro'], ['Maria', 'Maria, primeiro acesso'],
+  ['Gabriel', 'Gabriel, administrador'], ['Helena', 'Helena, cuida da agenda e da liturgia'],
+  ['Lucas', 'Lucas, cria e edita escalas'], ['Carlos', 'Carlos, membro'], ['Maria', 'Maria, primeiro acesso'],
 ];
 const cliente = createClient();
 const lista = document.querySelector('#demonstracao select');

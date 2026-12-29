@@ -1,6 +1,6 @@
-import { html, avisar, copiar, janela, primeiroNome, semAcento } from '../base.js';
+import { html, avisar, copiar, emLista, explicar, janela, primeiroNome, semAcento } from '../base.js';
 import { icone } from '../icones.js';
-import { AREAS, consultar, servidor } from '../dados.js';
+import { ACOES, AREAS, acessos, consultar, servidor } from '../dados.js';
 import { capa, campoBusca, lapis, vazio } from '../pecas.js';
 
 // Sem caracteres que se confundem ao ditar ou copiar (0/O, 1/l/I).
@@ -10,30 +10,32 @@ function gerarSenha() {
   return Array.from(sorteio, (n) => letras[n % letras.length]).join('');
 }
 
-const descrever = (u) => {
-  if (u.papel === 'admin') return 'Administrador';
-  const areas = AREAS.filter((a) => u.areas.includes(a.id)).map((a) => a.nome);
-  return areas.length ? `Edita ${new Intl.ListFormat('pt-BR').format(areas)}` : 'Membro';
-};
+// Uma linha para cada grupo de áreas em que a pessoa pode o mesmo.
+function descrever(u) {
+  if (u.papel === 'admin') return ['Administrador'];
+  if (!u.permissoes.length) return ['Só vê'];
+  return [...acessos(u)].filter(([oque]) => oque).map(([oque, areas]) =>
+    `${areas.length === AREAS.length ? 'Todas as áreas' : emLista(areas.map((a) => a.nome))}: ${oque}`);
+}
 const iniciais = (nome) => nome.split(/\s+/).filter((p) => /^\p{Lu}/u.test(p) && !p.endsWith('.'))
   .map((p) => p[0]).filter((_, i, todas) => i === 0 || i === todas.length - 1).join('') || nome[0];
 
 const camposAcesso = (u) => html`
   <fieldset><legend>Perfil de acesso</legend>
     <label class="opcao"><input type="radio" name="papel" value="membro" ${u.papel === 'admin' ? '' : 'checked'}>
-      <span><strong>Membro</strong>Vê tudo</span></label>
+      <span><strong>Membro</strong>Vê tudo e faz o que você marcar</span></label>
     <label class="opcao"><input type="radio" name="papel" value="admin" ${u.papel === 'admin' ? 'checked' : ''}>
-      <span><strong>Administrador</strong>Edita tudo e cuida dos usuários</span></label>
+      <span><strong>Administrador</strong>Faz tudo e cuida dos usuários</span></label>
   </fieldset>
-  <fieldset data-areas><legend>Pode editar</legend><div class="opcoes">
-    ${AREAS.map((a) => html`<label class="opcao"><input type="checkbox" name="areas" value="${a.id}"
-      ${u.areas.includes(a.id) ? 'checked' : ''}>${icone(a.id)}<span>${a.nome}</span></label>`)}
-  </div></fieldset>`;
+  <fieldset class="permissoes"><legend>O que pode fazer</legend>
+    ${AREAS.map((a) => html`<div role="group" aria-label="${a.nome}"><strong>${icone(a.id)}${a.nome}</strong>
+      ${ACOES.map((acao) => [`${a.id}.${acao}`, acao]).map(([id, acao]) => html`<label class="opcao"><input type="checkbox"
+        name="permissoes" value="${id}" ${u.permissoes.includes(id) ? 'checked' : ''}><span>${acao}</span></label>`)}</div>`)}
+  </fieldset>`;
 
-// Administrador já edita tudo, então a lista de áreas some.
+// O administrador já pode tudo, então não há o que marcar.
 function ligarPerfil(form) {
-  const areas = form.querySelector('[data-areas]');
-  const ajustar = () => { areas.hidden = form.papel.value === 'admin'; };
+  const ajustar = () => { form.querySelector('.permissoes').hidden = form.papel.value === 'admin'; };
   form.addEventListener('change', ajustar);
   ajustar();
 }
@@ -41,7 +43,7 @@ function ligarPerfil(form) {
 const lerAcesso = (form) => ({
   nome: form.nome.value.trim(),
   papel: form.papel.value,
-  areas: [...form.querySelectorAll('[name=areas]:checked')].map((c) => c.value),
+  permissoes: [...form.querySelectorAll('[name=permissoes]:checked')].map((c) => c.value),
 });
 
 function mostrarConvite({ nome, email, senha }) {
@@ -64,7 +66,7 @@ function criar(recarregar) {
     corpo: html`
       <label>Nome<input name="nome" autocapitalize="words" maxlength="120" required data-falta="Informe o nome."></label>
       <label>E-mail<input name="email" type="email" required data-falta="Informe um e-mail válido."></label>
-      ${camposAcesso({ papel: 'membro', areas: [] })}`,
+      ${camposAcesso({ papel: 'membro', permissoes: [] })}`,
     aoAbrir: ligarPerfil,
     async salvar(form) {
       const novo = { ...lerAcesso(form), email: form.email.value.trim(), senha: gerarSenha() };
@@ -102,10 +104,10 @@ function editar(u, eu, recarregar) {
     },
     async salvar(form) {
       const mudancas = souEu
-        ? { nome: form.nome.value.trim(), papel: u.papel, areas: u.areas, ativo: true }
+        ? { nome: form.nome.value.trim(), papel: u.papel, permissoes: u.permissoes, ativo: true }
         : { ...lerAcesso(form), ativo: form.ativo.checked };
       if (form.novaSenha?.checked) mudancas.senha = gerarSenha();
-      await servidor('PATCH', `/api/usuarios/${u.id}`, mudancas);
+      await servidor('PATCH', `/api/usuarios/${u.id}`, { ...mudancas, antes: u });
       avisar('Alterações salvas');
       recarregar();
       if (mudancas.senha) mostrarConvite({ nome: mudancas.nome, email: u.email, senha: mudancas.senha });
@@ -127,10 +129,8 @@ function excluir(u, recarregar) {
   });
 }
 
-export async function montar(el, { perfil, recarregar, reiniciar }) {
+export async function montar(el, { perfil, recarregar }) {
   const usuarios = await consultar((b) => b.from('perfis').select('*').order('nome').range(0, 999));
-  // Se mudou a própria conta, o nome no início também precisa atualizar.
-  const atualizar = (u) => (u?.id === perfil.id ? reiniciar : recarregar);
 
   el.innerHTML = html`${capa({
     titulo: 'Usuários', desenho: 'usuarios',
@@ -144,7 +144,7 @@ export async function montar(el, { perfil, recarregar, reiniciar }) {
     lista.innerHTML = achados.length
       ? html`<ul class="lista pessoas">${achados.map((u) => html`<li class="${u.ativo ? '' : 'inativo'}">
           <span class="retrato ${u.papel}" aria-hidden="true">${iniciais(u.nome)}</span>
-          <div><strong>${u.nome}</strong><span>${descrever(u)}</span><span>${u.email}</span></div>
+          <div><strong>${u.nome}</strong>${descrever(u).map((linha) => html`<span>${linha}</span>`)}<span>${u.email}</span></div>
           ${u.id === perfil.id ? html`<b class="voce">Você</b>`
             : !u.ativo ? html`<span class="etiqueta alerta">Desativado</span>`
             : u.trocar_senha ? html`<span class="etiqueta">Falta criar a senha</span>` : ''}
@@ -155,9 +155,16 @@ export async function montar(el, { perfil, recarregar, reiniciar }) {
 
   el.querySelector('[type=search]').addEventListener('input', (e) => mostrar(e.target.value));
   el.querySelector('[data-criar]').addEventListener('click', () => criar(recarregar));
-  lista.addEventListener('click', (e) => {
+  lista.addEventListener('click', async (e) => {
     const id = e.target.closest('[data-editar]')?.dataset.editar;
-    const u = usuarios.find((x) => x.id === id);
-    if (u) editar(u, perfil, atualizar(u));
+    if (!id) return;
+    try {
+      // Busca de novo: salvar com uma lista antiga devolveria o que outro administrador já retirou.
+      const u = await consultar((b) => b.from('perfis').select('*').eq('id', id).maybeSingle());
+      if (!u) throw new Error('Este usuário já foi excluído.');
+      editar(u, perfil, recarregar);
+    } catch (erro) {
+      avisar(explicar(erro));
+    }
   });
 }

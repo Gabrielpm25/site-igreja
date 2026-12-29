@@ -105,12 +105,14 @@ passo('Sem internet, explica o que fazer', async () => {
 const telas = () => ['inicio', 'agenda', 'escalas', 'liturgia', 'anuncios', 'aniversariantes', 'visitantes', 'conta', 'tags', `evento/${culto.id}`];
 const janelas = () => [
   ['inicio', '[data-calendario]'], ['agenda', '[data-criar]'], ['agenda', '.dia.cheio:not(.passado)'], ['tags', '[data-incluir]'], ['usuarios', '[data-criar]'],
+  ['escalas', '[data-montar]'], ['liturgia', '[data-montar]'],
   ['usuarios', '[data-editar] >> nth=0'], ['anuncios', '[data-incluir]'], ['aniversariantes', '[data-incluir]'], ['visitantes', '[data-incluir]'],
   ['configuracoes', '[data-drive]'], ['configuracoes', '[data-pasta]'], ['configuracoes', '[data-holyrics]'], ['configuracoes', '[data-restaurar]'],
   [`evento/${culto.id}`, '[data-momento=""]'], [`evento/${culto.id}`, '[data-escala=""]'], [`evento/${culto.id}`, '[data-editar]'], [`evento/${culto.id}`, '[data-apagar]'],
 ];
 
-// Palavras partidas no meio e textos maiores que o botão. E-mails, endereços e pastas podem partir.
+// Palavras partidas no meio e textos maiores que o botão. E-mails, endereços, pastas e o código que
+// codigo.test.mjs escreve podem partir.
 const apertados = () => {
   const tela = document.querySelector('dialog[open]') ?? document.body;
   const achados = [...tela.querySelectorAll('.botao, nav > a, .menu-botao')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.innerText);
@@ -118,7 +120,7 @@ const apertados = () => {
   for (let no = textos.nextNode(); no; no = textos.nextNode()) {
     if (!no.parentElement.checkVisibility()) continue;
     for (const { 0: palavra, index } of no.data.matchAll(/[^\s-]{3,}/g)) {
-      if (/[@/\\_]/.test(palavra)) continue;
+      if (/[@/\\_<=>]/.test(palavra)) continue;
       const trecho = document.createRange();
       trecho.setStart(no, index);
       trecho.setEnd(no, index + palavra.length);
@@ -157,6 +159,11 @@ passo('Todas as telas e janelas cabem e são legíveis em cinco tamanhos', () =>
     await conferir(p, `${nome}: janela ${botao} em ${rota}`);
     await p.keyboard.press('Escape');
     await p.waitForSelector('dialog', { state: 'detached' });
+  }
+  for (const rota of ['escalas', 'liturgia']) {
+    await ir(p, rota);
+    await p.click('[data-abrir] >> nth=0');
+    await conferir(p, `${nome}: ${rota} em edição`);
   }
   if (tamanho.width > 1000) return;
   await p.click('.menu-botao');
@@ -199,7 +206,7 @@ passo('As mesmas telas para quem só vê', async () => {
   for (const rota of telas()) {
     await ir(p, rota);
     await conferir(p, `quem só vê: ${rota}`);
-    assert.equal(await quantos(p, '.lapis, [data-incluir], [data-criar]'), 0, rota);
+    assert.equal(await quantos(p, '.lapis, [data-incluir], [data-criar], [data-montar], [data-abrir]'), 0, rota);
   }
 });
 

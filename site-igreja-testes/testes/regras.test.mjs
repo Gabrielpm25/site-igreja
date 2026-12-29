@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
 const js = (arquivo) => import(resolve(process.env.SITE ?? `${import.meta.dirname}/../../site-igreja`, 'public/js', arquivo));
-const { html, primeiroNome, somarDias, diasEntre, porData } = await js('base.js');
+const { html, primeiroNome, somarDias, porData } = await js('base.js');
 const { datasDaRepeticao, vezNoMes } = await js('telas/agenda.js');
 const { noPeriodo } = await js('telas/aniversariantes.js');
 const { daEscala, equipe, naOrdem, participo, souEu } = await js('pecas.js');
@@ -45,8 +45,6 @@ test('Aniversários: virada do ano, 29 de fevereiro e quem não quer anúncio', 
 test('Datas e nomes', () => {
   assert.equal(somarDias('2026-12-28', 6), '2027-01-03');
   assert.equal(somarDias('2028-02-28', 1), '2028-02-29');
-  assert.equal(diasEntre('2026-12-30', '2027-01-02'), 3);
-  assert.equal(diasEntre('2027-01-02', '2026-12-30'), -3);
   assert.deepEqual(porData([{ data: 'a', n: 1 }, { data: 'b', n: 2 }, { data: 'a', n: 3 }]).map(([d, i]) => [d, i.length]), [['a', 2], ['b', 1]]);
   assert.equal(primeiroNome('Pr. Marcos Almeida'), 'Pr. Marcos');
   assert.equal(primeiroNome('  Ana Souza '), 'Ana');

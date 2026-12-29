@@ -1,4 +1,4 @@
-import { html, explicar, hoje, somarDias, paraData, dataCurta, dataLonga, diaEMes, diaMes, outroAno, porData, primeiroNome } from '../base.js';
+import { html, emLista, explicar, hoje, somarDias, paraData, dataCurta, dataLonga, diaEMes, diaMes, outroAno, porData, primeiroNome } from '../base.js';
 import { icone } from '../icones.js';
 import { capa, vazio, jornada, programa, equipe, ordem, participo } from '../pecas.js';
 import { escolherPeriodo, nomePeriodo } from '../periodo.js';
@@ -36,7 +36,7 @@ function minhaEscala(eventos, perfil, umDia) {
   const dias = porData(eventos.filter((e) => participo(e, perfil))).map(([data]) => diaMes(data));
   if (dias.length) {
     const quais = umDia ? '' : dias.length > 3 ? ` em ${dias.length} dias`
-      : html`: <span>${new Intl.ListFormat('pt-BR').format(dias)}</span>`;
+      : html`: <span>${emLista(dias)}</span>`;
     return html`<p class="resposta sim">${icone('sim')}<span>Você está na escala${quais}</span></p>`;
   }
   if (eventos.some((e) => e.escalas.length)) return html`<p class="resposta">Você não está na escala</p>`;

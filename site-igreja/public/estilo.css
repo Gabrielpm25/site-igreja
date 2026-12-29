@@ -44,14 +44,18 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0}
 legend{font-weight:600;font-size:17px;padding:0;margin-bottom:6px}
 .dupla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 textarea{resize:vertical}
-.opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));column-gap:12px}
 .opcao{display:flex;gap:12px;align-items:center;font-weight:400;padding:8px 0;cursor:pointer}
 .opcao input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--azul)}
-.opcao .icone{color:var(--azul)}
 .opcao strong{display:block;font-weight:600}
+/* Uma linha por área, com criar, editar e excluir */
+.permissoes div{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);align-items:center;column-gap:20px;border-top:1px solid var(--linha)}
+.permissoes strong{display:flex;gap:12px;align-items:center;font-weight:600}
+.permissoes .icone{color:var(--azul)}
+.permissoes .opcao{gap:8px;min-height:52px;text-transform:capitalize}
 .dica{font-size:16px;color:var(--cinza)}
 .erro{color:var(--vermelho);font-weight:600}
 .acoes{display:flex;flex-wrap:wrap;gap:12px}
+.acoes:not(:has(*)){display:none}
 
 /* Cores das tags: os nomes são os mesmos do banco.sql e de tags.js */
 .cor-azul{background:#0f3999}
@@ -75,6 +79,9 @@ textarea{resize:vertical}
 .entrada-marca img{width:150px;filter:brightness(0) invert(1)}
 .entrada-marca p{font:600 clamp(40px,6vw,84px)/1 var(--titulo)}
 .entrada-form{align-self:center;width:min(100%,460px);margin:0 auto;padding:32px 24px}
+
+/* No site local: um arquivo mudou e o programa precisa ser aberto de novo */
+.reabrir{padding:14px 20px;background:var(--vermelho);color:#fff;font-weight:600;text-align:center;text-wrap:balance}
 
 /* Moldura: menu ao lado no computador, embaixo no celular */
 .casca{position:relative;display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh;background:linear-gradient(var(--noite),var(--noite)) 0 0/256px 100% no-repeat}
@@ -172,6 +179,19 @@ textarea{resize:vertical}
 .dia-unico .culto{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:36px;align-items:start;margin-top:14px}
 .dia-unico .ordem+.equipe{margin:0;padding:22px;border-radius:14px;background:var(--nevoa);grid-template-columns:1fr 1fr}
 
+/* Escalas e Liturgia: a folhinha faz parte do evento, e o que a pessoa edita fica em destaque */
+.programa.largo{grid-template:"data hora cor nome" auto "data hora cor dentro" 1fr/110px 72px 7px minmax(0,1fr);margin-top:28px;scroll-margin-top:20px}
+.largo:has(>.folhinha){padding-top:30px;border-top:1px solid var(--linha)}
+.programa.largo:first-child{margin-top:0;padding-top:0;border-top:0}
+.largo>.folhinha{grid-area:data}
+.programa.largo>time{grid-area:hora}
+.programa.largo>i{grid-area:cor}
+.programa.largo>.nome{grid-area:nome}
+.programa.largo>.dentro{grid-area:dentro;max-width:680px}
+.dentro .acoes{margin-top:16px}
+.editando{margin-top:14px;padding:12px 20px 20px;border-radius:14px;background:var(--nevoa)}
+.editando .simbolo,.editando .vazio{background:#fff}
+
 /* A ordem do culto */
 .ordem{list-style:none;margin:0;padding:0}
 .ordem li{display:grid;grid-template-columns:56px 44px minmax(0,1fr) auto;align-items:center;gap:0 14px;padding:10px 0;border-bottom:1px solid var(--linha)}
@@ -204,6 +224,12 @@ textarea{resize:vertical}
 .lista div span{color:var(--cinza);font-size:17px}
 .jornada .lista li:first-child{padding-top:0}
 .escalados strong{font-weight:600}
+.escolher{margin:-6px 0}
+.escolher li{padding:0}
+.escolher button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;width:100%;padding:12px 4px;border:0;border-radius:8px;background:none;color:var(--tinta);font:400 17px/1.45 var(--texto);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.escolher button:hover{background:var(--nevoa)}
+.escolher span{color:var(--cinza)}
+.escolher .icone{grid-area:1/2/3/3;color:var(--azul)}
 .retrato{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--ceu);color:var(--azul);font:600 21px var(--titulo)}
 .retrato.admin{background:var(--azul);color:#fff}
 .inativo .retrato{background:#e6e8ec;color:var(--cinza)}
@@ -233,20 +259,15 @@ textarea{resize:vertical}
 summary{list-style:none}
 summary::-webkit-details-marker{display:none}
 .recolhido{margin-top:18px;border-top:1px solid var(--linha)}
-.recolhido:first-child,.recolhido+.recolhido,.culto-dia+.recolhido{margin-top:0}
-.recolhido:first-child,.culto-dia+.recolhido{border-top:0}
+.recolhido:first-child,.recolhido+.recolhido{margin-top:0}
+.recolhido:first-child{border-top:0}
 .recolhido summary{display:flex;align-items:center;gap:12px;padding:16px 0;font:600 22px var(--titulo);color:var(--noite);cursor:pointer}
 .recolhido summary span{min-width:34px;padding:2px 10px;border-radius:17px;background:var(--ceu);font:600 17px/1.6 var(--texto);text-align:center}
 summary>.icone{margin-left:auto;color:var(--azul);transition:transform .15s}
 [open]>summary>.icone{transform:rotate(90deg)}
 .recolhido>:not(summary){margin-bottom:24px}
-.culto-dia{border-bottom:1px solid var(--linha);padding:20px 0}
-.culto-dia:first-child{padding-top:0}
-.culto-dia summary{display:flex;align-items:center;gap:26px;cursor:pointer}
-.culto-nome{display:flex;flex-wrap:wrap;gap:0 16px;font:600 30px/1.25 var(--titulo);color:var(--noite)}
-.culto-nome time{color:var(--cinza)}
-.culto-dia .ordem{margin:14px 0 18px;padding-left:122px}
-.culto-dia>.botao{margin-left:122px}
+.dobra summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--azul);font-weight:600;cursor:pointer}
+.dobra[open] .fechada,.dobra:not([open]) .aberta{display:none}
 
 /* Agenda */
 .legenda{list-style:none;margin:0 0 30px;padding:0;display:flex;flex-wrap:wrap;gap:10px 24px;font-size:17px}
@@ -436,6 +457,9 @@ dialog .acoes{position:sticky;bottom:0;justify-content:flex-end;margin:0 -28px;p
   .programa>i{grid-row:1/3;grid-column:1}
   .programa>div{grid-column:2}
   .programa h3{font-size:24px}
+  .programa.largo{grid-template:"data cor hora" auto "data cor nome" 1fr "dentro dentro dentro" auto/calc(var(--folha) + 4px) 6px minmax(0,1fr);margin-top:24px}
+  .largo:has(>.folhinha){padding-top:24px}
+  .editando{margin-inline:calc(-1*var(--margem));padding:10px var(--margem) 20px;border-radius:0}
   .equipe,.dia-unico .ordem+.equipe{grid-template-columns:repeat(auto-fill,minmax(max(100px,42%),1fr));gap:10px 14px}
   .dia-unico .programa{grid-template-columns:6px minmax(0,1fr)}
   .dia-unico .programa>time{font-size:22px}
@@ -446,15 +470,10 @@ dialog .acoes{position:sticky;bottom:0;justify-content:flex-end;margin:0 -28px;p
   .ordem li{grid-template-columns:50px 40px minmax(0,1fr) auto;gap:0 10px}
   .ordem time{font-size:18px}
   .simbolo{width:40px;height:40px}
-  .culto-dia summary{gap:16px}
-  .culto-nome{display:grid;font-size:24px}
-  .culto-nome time{font-size:19px}
-  .culto-dia .ordem{padding-left:0}
-  .culto-dia>.botao{margin-left:0}
   .ano{grid-template-columns:1fr}
   .dia{height:47px}
   .sem-ano .dia{height:50px}
-  .busca,.colunas .acoes .botao{width:100%}
+  .busca,.colunas .acoes .botao,.editando .botao{width:100%}
   .areas{grid-template-columns:repeat(2,minmax(0,1fr))}
   .areas a{padding:20px 4px;font-size:clamp(14px,4.6vw,18px)}
   .retrato{width:46px;height:46px;font-size:18px}
@@ -465,6 +484,8 @@ dialog .acoes{position:sticky;bottom:0;justify-content:flex-end;margin:0 -28px;p
   .pessoas li>div{order:-2}
   .pessoas li>.etiqueta,.pessoas li>.voce{margin-left:60px}
   .solta{grid-template-columns:minmax(0,1fr)}
+  .permissoes div{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px;padding-top:12px}
+  .permissoes strong{grid-column:1/-1}
   .ajuste{padding:32px 0}
   .ajuste-topo .simbolo{width:52px;height:52px}
   .ajuste .lista li{gap:12px}

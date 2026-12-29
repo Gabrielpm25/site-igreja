@@ -1,8 +1,8 @@
 import { html, opcoes, MESES, hoje, somarDias, porData, semAcento } from '../base.js';
 import { icone } from '../icones.js';
-import { consultarTudo, podeEditar } from '../dados.js';
-import { capa, botaoIncluir, campoBusca, lapis, jornada, lembrarGrupos, recolhido, vazio } from '../pecas.js';
-import { abrirCadastro, exigirTexto, ligarLista } from './cadastro.js';
+import { consultarTudo, pode } from '../dados.js';
+import { capa, botaoIncluir, campoBusca, jornada, lembrarGrupos, recolhido, vazio } from '../pecas.js';
+import { abrirCadastro, botaoDoItem, exigirTexto, ligarLista } from './cadastro.js';
 
 const DIAS_DO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -61,10 +61,10 @@ function ligarCalendario(form) {
   ajustar();
 }
 
-function abrir(item, recarregar) {
+function abrir(item, perfil, recarregar) {
   const p = item ?? { nome: '', dia: '', mes: Number(hoje().slice(5, 7)), grupo: '', mostrar: true };
   abrirCadastro({
-    tabela: 'aniversariantes', item, nome: 'aniversariante', recarregar,
+    tabela: 'aniversariantes', item, nome: 'aniversariante', perfil, recarregar,
     campos: html`
       <label>Nome<input name="nome" autocapitalize="words" maxlength="120" required value="${p.nome}" data-falta="Informe o nome."></label>
       ${calendario(p)}
@@ -91,13 +91,13 @@ const abertos = new Map(); // os meses que a pessoa abriu ou fechou
 
 export async function montar(el, { perfil, recarregar }) {
   const pessoas = await buscar();
-  const edita = podeEditar(perfil, 'aniversariantes');
   const semana = noPeriodo(pessoas, hoje(), somarDias(hoje(), 6));
   const nome = (p) => html`<strong>${p.nome}</strong>${p.grupo && html`<span>${p.grupo}</span>`}
     ${!p.mostrar && html`<span class="etiqueta">Não anunciar</span>`}`;
 
   el.innerHTML = html`${capa({
-    titulo: 'Aniversariantes', desenho: 'aniversariantes', acoes: edita && botaoIncluir('Incluir aniversariante'),
+    titulo: 'Aniversariantes', desenho: 'aniversariantes',
+    acoes: pode(perfil, 'aniversariantes', 'criar') && botaoIncluir('Incluir aniversariante'),
     depois: pessoas.length > 0 && campoBusca('Buscar nome'),
   })}<div class="corpo">${pessoas.length ? html`<section class="grupo" data-semana><h2>Próximos 7 dias</h2>
       ${semana.length ? html`<div class="festa">${porData(semana).map(([data, doDia]) => jornada(data,
@@ -105,14 +105,14 @@ export async function montar(el, { perfil, recarregar }) {
         : vazio('aniversariantes', 'Ninguém nos próximos 7 dias')}</section>
       <section class="grupo"><h2>O ano todo</h2><div data-meses></div></section>`
       : vazio('aniversariantes', 'Nenhum aniversariante ainda')}</div>`;
-  ligarLista(el, pessoas, (item) => abrir(item, recarregar));
+  ligarLista(el, pessoas, (item) => abrir(item, perfil, recarregar), recarregar);
   if (!pessoas.length) return;
 
   const meses = el.querySelector('[data-meses]');
   const busca = el.querySelector('[type=search]');
   largo ??= matchMedia('(min-width:861px)');
   const lista = (doMes) => html`<ul class="datas">${doMes.map((p) => html`<li><b>${p.dia}</b><div>${nome(p)}</div>
-    ${edita && lapis(html`data-item="${p.id}"`, p.nome)}</li>`)}</ul>`;
+    ${botaoDoItem(perfil, 'aniversariantes', p, p.nome)}</li>`)}</ul>`;
   const mostrar = () => {
     const procura = semAcento(busca.value.trim());
     const ano = mesesDaqui().map((mes) => [MESES[mes - 1],

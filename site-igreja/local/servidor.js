@@ -4,7 +4,7 @@
 // O "Esqueci a senha.cmd" roda node local/servidor.js senha, com o site aberto ou fechado.
 import http from 'node:http';
 import path from 'node:path';
-import { exec } from 'node:child_process';
+import { exec, execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
@@ -17,6 +17,7 @@ import { abrirSupabase } from './supabase.js';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
 const DADOS = path.join(RAIZ, 'dados');
+const PROGRAMA = path.join(RAIZ, 'Preparar culto.cmd');
 const PORTA = Number(process.env.PORTA ?? 8787);
 const ENDERECO = `http://localhost:${PORTA}`;
 const MAIOR_PEDIDO = 50 * 2 ** 20;
@@ -28,6 +29,12 @@ const TIPOS = {
 };
 
 const lerSeHouver = (arquivo) => readFile(arquivo, 'utf8').catch(() => null);
+
+// As telas são lidas a cada pedido, mas estes arquivos só ao abrir. Se um deles muda depois, o site
+// pede para ser aberto de novo: até lá, as regras do banco e do servidor são as antigas.
+const lerPrograma = async () => (await Promise.all(['src/servidor.js', 'src/configuracoes.js', 'src/comum.js',
+  'local/servidor.js', 'local/supabase.js', 'supabase/banco.sql'].map((arquivo) => lerSeHouver(path.join(RAIZ, arquivo))))).join('');
+const aoAbrir = await lerPrograma();
 
 // As chaves nascem na primeira vez e ficam só neste computador.
 async function lerChaves() {
@@ -122,11 +129,17 @@ async function aproveitarHolyrics({ banco }) {
 
 // O programa do Holyrics fica pronto na pasta, sem precisar baixar.
 async function deixarPrograma() {
-  const arquivo = path.join(RAIZ, 'Preparar culto.cmd');
   const modelo = await readFile(path.join(PUBLICO, 'programas', 'preparar-culto.cmd'), 'utf8');
   const programa = modelo.replace('{{site}}', ENDERECO).replace('{{chave}}', await chaveDe(ambiente, 'programa')).replaceAll('\n', '\r\n');
-  if (await lerSeHouver(arquivo) === programa) return;
-  await writeFile(arquivo, programa).catch((erro) => console.log(` Não consegui gravar o Preparar culto.cmd nesta pasta: ${erro.message}\n`));
+  if (await lerSeHouver(PROGRAMA) === programa) return;
+  await writeFile(PROGRAMA, programa).catch((erro) => console.log(` Não consegui gravar o Preparar culto.cmd nesta pasta: ${erro.message}\n`));
+}
+
+// O Windows abre a pasta com o programa já marcado. Se ele foi apagado ou levado dali, volta antes.
+async function mostrarPrograma() {
+  await deixarPrograma();
+  // O explorer devolve erro mesmo quando abre a pasta.
+  execFile('explorer.exe', [`/select,"${PROGRAMA}"`], { windowsVerbatimArguments: true }, () => {});
 }
 
 // Senha provisória para o administrador que esqueceu a sua. Os outros pedem uma a ele, no site.
@@ -171,7 +184,8 @@ ambiente = {
   GOOGLE_SCRIPT: process.env.GOOGLE_SCRIPT, // só para os testes
   LOCAL: {
     supabase: async (url, opcoes) => (await pronto).atender(new Request(url, opcoes)),
-    pasta: path.join(RAIZ, 'backups'), completo: path.isAbsolute, guardar: guardarArquivo,
+    pasta: path.join(RAIZ, 'backups'), completo: path.isAbsolute, guardar: guardarArquivo, mostrarPrograma,
+    mudou: async () => await lerPrograma() !== aoAbrir,
   },
 };
 pronto = abrirSupabase({

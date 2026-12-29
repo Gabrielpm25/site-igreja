@@ -4,7 +4,9 @@
 import { Erro, chamar, comoServidor, json, lerCorpo, registrar } from './comum.js';
 import { fazerBackup, configurar, atenderPrograma } from './configuracoes.js';
 
-const AREAS = ['agenda', 'escalas', 'liturgia', 'anuncios', 'aniversariantes', 'visitantes', 'midia'];
+// "agenda.criar", "agenda.editar", "agenda.excluir" e assim por diante, como no banco.
+const PERMISSOES = ['agenda', 'escalas', 'liturgia', 'anuncios', 'aniversariantes', 'visitantes']
+  .flatMap((area) => ['criar', 'editar', 'excluir'].map((acao) => `${area}.${acao}`));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SENHA_MINIMA = 8;
 
@@ -42,10 +44,11 @@ function validarPerfil(corpo) {
   const nome = typeof corpo.nome === 'string' ? corpo.nome.trim() : '';
   if (!nome || nome.length > 120) throw new Erro(400, 'Informe o nome.');
   if (!['admin', 'membro'].includes(corpo.papel)) throw new Erro(400, 'Escolha o perfil de acesso.');
-  if (!Array.isArray(corpo.areas) || corpo.areas.some((a) => !AREAS.includes(a))) {
-    throw new Erro(400, 'Há uma área desconhecida na lista.');
+  if (!Array.isArray(corpo.permissoes) || corpo.permissoes.some((p) => !PERMISSOES.includes(p))) {
+    throw new Erro(400, 'Há uma permissão desconhecida na lista.');
   }
-  return { nome, papel: corpo.papel, areas: corpo.papel === 'admin' ? [] : [...new Set(corpo.areas)] };
+  // Quem é administrador já pode tudo.
+  return { nome, papel: corpo.papel, permissoes: corpo.papel === 'admin' ? [] : [...new Set(corpo.permissoes)] };
 }
 
 // ---------------------------------------------------------------- Ações
@@ -82,6 +85,13 @@ async function alterarUsuario(request, env, id, eu) {
   // Garante que sempre reste um administrador: o que está usando o site.
   if (id === eu.id && (perfil.papel !== 'admin' || !corpo.ativo)) {
     throw new Erro(400, 'Você não pode retirar o seu próprio acesso de administrador.');
+  }
+  // `antes` é o que a janela mostrava: quem salva não devolve, sem ver, o que outro administrador acabou de retirar.
+  const [atual] = await comoServidor(env, `/rest/v1/perfis?id=eq.${id}&select=papel,ativo,permissoes`);
+  if (!atual) throw new Erro(404, 'Usuário não encontrado.');
+  const acesso = (p) => JSON.stringify([p.papel, p.ativo, p.permissoes]);
+  if (corpo.antes && acesso(corpo.antes) !== acesso(atual)) {
+    throw new Erro(409, 'Outro administrador mudou este usuário agora. Feche a janela e abra de novo.');
   }
   const mudancas = { ...perfil, ativo: corpo.ativo };
   if (corpo.senha) {
@@ -124,7 +134,7 @@ const semUsuarios = async (env) => !(await comoServidor(env, '/rest/v1/perfis?se
 async function primeiroAcesso(request, env) {
   if (!await semUsuarios(env)) throw new Erro(403, 'O site já tem usuários. Entre com o seu.');
   const corpo = await lerCorpo(request);
-  const { nome } = validarPerfil({ ...corpo, papel: 'admin', areas: [] });
+  const { nome } = validarPerfil({ ...corpo, papel: 'admin', permissoes: [] });
   await criarLogin(env, nome, corpo);
   return json({ ok: true }, 201);
 }
@@ -138,7 +148,10 @@ async function rotear(request, env) {
       throw new Erro(500, 'Falta preencher os dados do Supabase no arquivo wrangler.jsonc.');
     }
     const local = Boolean(env.LOCAL);
-    return json({ url: env.SUPABASE_URL, chave: env.SUPABASE_PUBLISHABLE_KEY, local, primeiro: local && await semUsuarios(env) });
+    return json({
+      url: env.SUPABASE_URL, chave: env.SUPABASE_PUBLISHABLE_KEY, local,
+      primeiro: local && await semUsuarios(env), reabrir: local && await env.LOCAL.mudou(),
+    });
   }
   if (env.LOCAL && pathname === '/api/primeiro-acesso' && metodo === 'POST') return primeiroAcesso(request, env);
   if (pathname === '/api/minha-senha' && metodo === 'POST') {

@@ -10,6 +10,7 @@ export const banco = {
   tags: [['Culto', 'azul'], ['Santa Ceia', 'vinho'], ['Reunião', 'verde'], ['Ensaio', 'dourado'], ['Programa especial', 'roxo']]
     .map(([nome, cor]) => ({ id: uuid(), nome, cor, ordem: ++numero })),
 };
+const ACAO = { incluir: 'criar', alterar: 'editar', excluir: 'excluir' };
 const PADRAO = {
   tags: () => ({ cor: 'azul', ordem: ++numero }),
   eventos: () => ({ hora: null, tag_id: null, local: '', observacoes: '', serie: null }),
@@ -56,7 +57,6 @@ class Consulta {
   }
   select(colunas = '*') { this.colunas = colunas; return this; }
   insert(linhas) { return Object.assign(this, { acao: 'incluir', linhas: [linhas].flat() }); }
-  upsert(linhas) { return Object.assign(this, { acao: 'gravar', linhas: [linhas].flat() }); }
   update(mudanca) { return Object.assign(this, { acao: 'alterar', mudanca }); }
   delete() { this.acao = 'excluir'; return this; }
   order(coluna, { ascending = true, referencedTable } = {}) { this.ordens.push({ coluna, ascending, referencedTable }); return this; }
@@ -69,7 +69,7 @@ class Consulta {
     if (this.servico) return true;
     if (!this.eu?.ativo || this.tabela === 'perfis' || this.tabela === 'historico') return false;
     const area = this.tabela === 'tags' || this.tabela === 'eventos' ? 'agenda' : this.tabela;
-    return this.eu.papel === 'admin' || this.eu.areas.includes(area);
+    return this.eu.papel === 'admin' || this.eu.permissoes.includes(`${area}.${ACAO[this.acao]}`);
   }
   ve(l) {
     if (this.servico || this.eu?.papel === 'admin') return true;
@@ -98,7 +98,7 @@ class Consulta {
       if (tabela === 'eventos') for (const filha of ['escalas', 'liturgia']) banco[filha] = banco[filha].filter((l) => !ids.has(l.evento_id));
       if (tabela === 'tags') for (const e of banco.eventos) if (ids.has(e.tag_id)) e.tag_id = null;
     } else {
-      const mudancas = this.linhas ?? linhas.map((l) => ({ ...this.mudanca, id: l.id }));
+      const mudancas = linhas.map((l) => ({ ...(typeof this.mudanca === 'function' ? this.mudanca(l) : this.mudanca), id: l.id }));
       if (mudancas.some((m) => nomeRepetido({ ...banco[tabela].find((l) => l.id === m.id), ...m }))) return { data: null, error: { code: '23505', message: 'nome repetido' } };
       const mudou = [];
       for (const m of mudancas) {
@@ -136,6 +136,16 @@ for (const [nome, passa] of Object.entries(TESTES)) {
   };
 }
 
+// Muda um evento e os próximos da mesma repetição, como a função do banco.sql.
+function alterarProximos(eu, { id, observacoes, data, ...dados }) {
+  const este = copia(banco.eventos.find((e) => e.id === id));
+  const dias = (Date.parse(data) - Date.parse(este.data)) / 864e5;
+  return new Consulta(eu, false, 'eventos').eq('serie', este.serie).gte('data', este.data).update((e) => ({
+    ...dados, observacoes: e.id === id ? observacoes : e.observacoes,
+    data: new Date(Date.parse(e.data) + dias * 864e5).toISOString().slice(0, 10),
+  }));
+}
+
 // --------------------------------------------------------------- Cliente
 
 export function createClient(_url, chave = '') {
@@ -145,12 +155,12 @@ export function createClient(_url, chave = '') {
   const eu = () => banco.perfis.find((p) => p.id === sessao?.user.id) ?? null;
   return {
     from: (tabela) => new Consulta(eu(), servico, tabela),
-    // As duas funções do banco que o site chama.
-    rpc: async (funcao) => ({
-      data: funcao === 'backup_atrasado' ? false
-        : banco.perfis.filter((p) => p.ativo && eu()?.ativo).map(({ id, nome }) => ({ id, nome })).sort((a, b) => comparar(a.nome, b.nome)),
-      error: null,
-    }),
+    // As funções do banco que o site chama.
+    rpc(funcao, dados) {
+      if (funcao === 'alterar_proximos') return alterarProximos(eu(), dados);
+      const equipe = () => banco.perfis.filter((p) => p.ativo && eu()?.ativo).map(({ id, nome }) => ({ id, nome })).sort((a, b) => comparar(a.nome, b.nome));
+      return Promise.resolve({ data: funcao === 'backup_atrasado' ? false : equipe(), error: null });
+    },
     auth: {
       onAuthStateChange: (ouvinte) => { ouvintes.push(ouvinte); },
       getSession: async () => ({ data: { session: sessao } }),
@@ -166,7 +176,7 @@ export function createClient(_url, chave = '') {
         return { error: null };
       },
       admin: { async createUser({ email, user_metadata: { nome } }) {
-        const perfil = { id: uuid(), nome, email, papel: 'membro', areas: [], ativo: true, trocar_senha: false };
+        const perfil = { id: uuid(), nome, email, papel: 'membro', permissoes: [], ativo: true, trocar_senha: false };
         banco.perfis.push(perfil);
         return { data: { user: { id: perfil.id } }, error: null };
       } },

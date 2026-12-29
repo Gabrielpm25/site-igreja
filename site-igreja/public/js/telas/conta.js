@@ -1,16 +1,20 @@
 import { html, avisar, enviarFormulario } from '../base.js';
 import { icone } from '../icones.js';
-import { AREAS, podeEditar, trocarSenha } from '../dados.js';
+import { acessos, trocarSenha } from '../dados.js';
 import { capa } from '../pecas.js';
 
-const areas = (titulo, desenho, lista) => lista.length > 0 && html`<h2>${icone(desenho)}${titulo}</h2>
+const areas = (oque, desenho, lista) => html`<h2>${icone(desenho)}Você pode ${oque}</h2>
   <ul class="areas">${lista.map((a) => html`<li><a href="#/${a.id}">${icone(a.id)}${a.nome}</a></li>`)}</ul>`;
 
-const acesso = (perfil) => html`<section class="acesso">
-  ${areas('Você pode editar', 'editar', AREAS.filter((a) => podeEditar(perfil, a.id)))}
-  ${areas('Você pode ver', 'ver', AREAS.filter((a) => !podeEditar(perfil, a.id)))}</section>`;
+function acesso(perfil) {
+  const grupos = acessos(perfil);
+  const soVer = grupos.get('');
+  grupos.delete('');
+  return html`<section class="acesso">${[...grupos].map(([oque, lista]) => areas(oque, 'sim', lista))}
+    ${soVer && areas('ver', 'ver', soVer)}</section>`;
+}
 
-export async function montar(el, { perfil, reiniciar }) {
+export async function montar(el, { perfil, recarregar }) {
   const provisoria = perfil.trocar_senha;
   el.innerHTML = html`${capa({
     titulo: provisoria ? 'Crie a sua senha' : perfil.nome,
@@ -38,6 +42,6 @@ export async function montar(el, { perfil, reiniciar }) {
     await trocarSenha(perfil.email, form.atual.value, form.nova.value);
     avisar('Senha salva');
     location.hash = '#/inicio';
-    await reiniciar();
+    await recarregar();
   });
 }

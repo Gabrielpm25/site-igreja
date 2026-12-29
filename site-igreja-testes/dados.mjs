@@ -48,12 +48,14 @@ const noMes = (diaSemana, semana) => Array.from({ length: 15 }, (_, i) => {
 });
 
 // --------------------------------------------------------------- Pessoas
+// poder(['escalas'], 'criar', 'editar') => ['escalas.criar', 'escalas.editar']
+export const poder = (areas, ...acoes) => areas.flatMap((area) => acoes.map((acao) => `${area}.${acao}`));
 const PESSOAS = [
   { nome: 'Gabriel', papel: 'admin' },
   { nome: 'Marcos Almeida', papel: 'admin' },
-  { nome: 'Ana Souza', areas: ['aniversariantes', 'visitantes'] },
-  { nome: 'Helena Prado', areas: ['agenda', 'liturgia', 'anuncios'] },
-  { nome: 'Lucas Ferreira', areas: ['escalas'] },
+  { nome: 'Ana Souza', permissoes: poder(['aniversariantes', 'visitantes'], 'criar', 'editar') },
+  { nome: 'Helena Prado', permissoes: [...poder(['agenda', 'liturgia'], 'criar', 'editar', 'excluir'), 'anuncios.criar'] },
+  { nome: 'Lucas Ferreira', permissoes: poder(['escalas'], 'criar', 'editar') },
   { nome: 'Carlos Lima' },
   { nome: 'Rute Carvalho' },
   { nome: 'Maria Santos', trocar_senha: true },
@@ -68,7 +70,7 @@ export async function criarPessoas(pessoas = PESSOAS) {
       email: emailDe(p.nome), password: SENHA, email_confirm: true, user_metadata: { nome: p.nome },
     }), p.nome);
     certo(await servidor.from('perfis').update({
-      papel: p.papel ?? 'membro', areas: p.areas ?? [], ativo: p.ativo ?? true, trocar_senha: p.trocar_senha ?? false,
+      papel: p.papel ?? 'membro', permissoes: p.permissoes ?? [], ativo: p.ativo ?? true, trocar_senha: p.trocar_senha ?? false,
     }).eq('id', user.id), p.nome);
     ids[p.nome] = user.id;
   }

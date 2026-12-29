@@ -2,7 +2,7 @@
 import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { CELULAR, SENHA, SITE, abrir, abrirJanela, confirmar, criarPessoa, entrar, erros, gravou, ir, passo, quantos, redesenhou, rolagemLateral, salvar, servidor, texto, textos } from './apoio.mjs';
+import { CELULAR, SENHA, SITE, abrir, abrirJanela, confirmar, criarPessoa, entrar, erros, excluirAberto, gravou, ir, passo, quantos, redesenhou, rolagemLateral, salvar, servidor, texto, textos } from './apoio.mjs';
 
 const email = `${randomUUID().slice(0, 8)}@teste.org`;
 let p, admin, provisoria;
@@ -35,12 +35,15 @@ passo('Cria um usuário e mostra a mensagem com a senha provisória', async () =
   assert.equal(await texto(p, 'dialog .erro'), 'Informe o nome.');
   await p.fill('dialog [name=nome]', 'Bento <b>Lima</b>');
   await p.fill('dialog [name=email]', email);
-  assert.deepEqual(await textos(p, 'dialog [data-areas] .opcao'), ['Agenda', 'Escalas', 'Liturgia', 'Anúncios', 'Aniversariantes', 'Visitantes']);
+  assert.deepEqual(await textos(p, 'dialog .permissoes div'),
+    ['Agenda', 'Escalas', 'Liturgia', 'Anúncios', 'Aniversariantes', 'Visitantes'].map((area) => `${area} Criar Editar Excluir`));
+  assert.equal(await quantos(p, 'dialog .permissoes :checked'), 0, 'ninguém começa podendo mudar alguma coisa');
   await p.check('dialog [value=admin]');
-  assert.equal(await p.isVisible('dialog [data-areas]'), false, 'administrador não precisa de lista de áreas');
+  assert.equal(await p.isVisible('dialog .permissoes'), false, 'o administrador já pode tudo');
   await p.check('dialog [value=membro]');
-  await p.check('dialog [value=escalas]');
-  await p.check('dialog [value=visitantes]');
+  for (const area of ['Escalas', 'Visitantes']) {
+    for (const acao of ['Criar', 'Editar']) await p.locator(`dialog [aria-label="${area}"]`).getByLabel(acao).check();
+  }
   await confirmar(p);
   await p.waitForSelector('.convite');
   const convite = await p.textContent('.convite');
@@ -52,9 +55,9 @@ passo('Cria um usuário e mostra a mensagem com a senha provisória', async () =
   await p.click('[data-fechar]');
 });
 
-passo('A lista mostra o que cada pessoa edita, com busca sem acento', async () => {
+passo('A lista mostra o que cada pessoa pode fazer, com busca sem acento', async () => {
   await p.fill('[type=search]', email);
-  assert.deepEqual(await textos(p, '.pessoas li'), [`B Bento <b>Lima</b> Edita Escalas e Visitantes ${email} Falta criar a senha`]);
+  assert.deepEqual(await textos(p, '.pessoas li'), [`B Bento <b>Lima</b> Escalas e Visitantes: criar e editar ${email} Falta criar a senha`]);
   await p.fill('[type=search]', 'OTAVIO USUARIOS');
   assert.equal(await texto(p, '.pessoas li .voce'), 'Você');
   await p.fill('[type=search]', 'ninguém com este nome');
@@ -83,7 +86,7 @@ passo('No primeiro acesso, a pessoa só sai da tela depois de criar a própria s
   assert.equal(await rolagemLateral(q), 0);
 
   await ir(q, 'conta');
-  assert.deepEqual(await textos(q, '.acesso h2'), ['Você pode editar', 'Você pode ver']);
+  assert.deepEqual(await textos(q, '.acesso h2'), ['Você pode criar e editar', 'Você pode ver']);
   assert.deepEqual(await textos(q, '.areas >> nth=0 >> li'), ['Escalas', 'Visitantes']);
   await q.click('.areas a:text("Visitantes")');
   await q.waitForSelector('h1:text("Visitantes")');
@@ -92,6 +95,78 @@ passo('No primeiro acesso, a pessoa só sai da tela depois de criar a própria s
   assert.ok(!(await textos(q, 'nav a')).some((t) => ['Usuários', 'Histórico'].includes(t)));
   await q.goto(`${SITE}#/usuarios`);
   await q.waitForURL('**/#/inicio');
+});
+
+passo('Só exclui quem recebeu a permissão, e o site pergunta antes', async () => {
+  const nome = `Visita ${randomUUID().slice(0, 6)}`;
+  await gravou(servidor.from('visitantes').insert({ nome, data: '2042-01-04' }));
+  const q = await entrar({ email, senha: 'minha-senha-9' }, { tamanho: CELULAR });
+  const abrirVisita = async () => {
+    await ir(q, 'visitantes');
+    await q.fill('[type=search]', nome);
+    await abrirJanela(q, `[aria-label="Editar ${nome}"]`);
+  };
+  await abrirVisita();
+  assert.equal(await quantos(q, 'dialog [data-excluir]'), 0);
+
+  await redesenhou(p, () => p.reload());
+  await p.fill('[type=search]', email);
+  await abrirJanela(p, '[data-editar]');
+  assert.equal(await quantos(p, 'dialog .permissoes :checked'), 4, 'a janela abre com o que a pessoa já pode');
+  await p.check('dialog [value="visitantes.excluir"]');
+  await salvar(p);
+  await p.fill('[type=search]', email);
+  assert.deepEqual((await textos(p, '.pessoas li div span')).slice(0, 2), ['Escalas: criar e editar', 'Visitantes: criar, editar e excluir']);
+
+  await redesenhou(q, () => q.reload());
+  await abrirVisita();
+  assert.equal(await excluirAberto(q), `Excluir ${nome}?`);
+  assert.deepEqual(await gravou(servidor.from('visitantes').select('id').eq('nome', nome)), []);
+  await ir(q, 'conta');
+  assert.deepEqual(await textos(q, '.acesso h2'), ['Você pode criar e editar', 'Você pode criar, editar e excluir', 'Você pode ver']);
+});
+
+passo('Cada uma das 18 caixas guarda só a sua permissão', async () => {
+  const marcadas = () => p.locator('dialog .permissoes :checked').evaluateAll((caixas) => caixas.map((c) => c.value));
+  const gravadas = async () => (await gravou(servidor.from('perfis').select('permissoes').eq('email', email)))[0].permissoes;
+  const abrirPessoa = async () => {
+    await p.fill('[type=search]', email);
+    await abrirJanela(p, '[data-editar]');
+  };
+  const NOMES = { agenda: 'Agenda', escalas: 'Escalas', liturgia: 'Liturgia', anuncios: 'Anúncios', aniversariantes: 'Aniversariantes', visitantes: 'Visitantes' };
+  let antes = await gravadas();
+  for (const [area, nome] of Object.entries(NOMES)) {
+    for (const acao of ['criar', 'editar', 'excluir']) {
+      await abrirPessoa();
+      assert.deepEqual((await marcadas()).sort(), [...antes].sort());
+      for (const valor of antes) await p.uncheck(`dialog [value="${valor}"]`);
+      await p.getByRole('group', { name: nome }).getByLabel(acao).check();
+      await salvar(p);
+      antes = await gravadas();
+      assert.deepEqual(antes, [`${area}.${acao}`]);
+    }
+  }
+
+  // Outro administrador retira a permissão enquanto esta lista está aberta.
+  await gravou(servidor.from('perfis').update({ permissoes: [] }).eq('email', email));
+  await abrirPessoa();
+  assert.deepEqual(await marcadas(), [], 'a janela mostra o que vale agora, não o da lista antiga');
+
+  // Ou enquanto a própria janela está aberta: salvar não devolve nada sem a pessoa ver.
+  for (const mudanca of [{ permissoes: ['agenda.criar'] }, { ativo: false }, { ativo: true, papel: 'admin' }]) {
+    await gravou(servidor.from('perfis').update(mudanca).eq('email', email));
+    await p.check('dialog [value="visitantes.criar"]');
+    await confirmar(p);
+    await p.waitForSelector('dialog .erro:text("Outro administrador mudou este usuário agora.")');
+    await p.click('dialog [data-fechar]');
+    const [agora] = await gravou(servidor.from('perfis').select('papel, ativo, permissoes').eq('email', email));
+    assert.deepEqual({ ...agora, ...mudanca }, agora);
+    assert.ok(!agora.permissoes.includes('visitantes.criar'));
+    assert.match(erros.splice(0).join(), /^Failed to load resource: [^,]* 409 [^,]*$/);
+    if (mudanca.papel) break;
+    await abrirPessoa();
+  }
+  await gravou(servidor.from('perfis').update({ papel: 'membro', permissoes: [] }).eq('email', email));
 });
 
 passo('Senha nova, desativar e excluir', async () => {

@@ -1,9 +1,9 @@
 // Tags do calendário: nome e cor de cada tipo de evento.
 import { html } from '../base.js';
 import { icone } from '../icones.js';
-import { consultar, podeEditar } from '../dados.js';
-import { capa, botaoIncluir, classeCor, lapis, vazio } from '../pecas.js';
-import { abrirCadastro, exigirTexto, ligarLista } from './cadastro.js';
+import { consultar, pode } from '../dados.js';
+import { capa, botaoIncluir, classeCor, vazio } from '../pecas.js';
+import { abrirCadastro, botaoDoItem, exigirTexto, ligarLista } from './cadastro.js';
 
 const CORES = [
   ['azul', 'Azul'], ['celeste', 'Celeste'], ['turquesa', 'Turquesa'], ['verde', 'Verde'],
@@ -13,12 +13,12 @@ const CORES = [
 
 export const buscarTags = () => consultar((b) => b.from('tags').select('*').order('ordem'));
 
-function abrir(item, tags, recarregar) {
+function abrir(item, tags, perfil, recarregar) {
   // Tag nova começa com a primeira cor ainda livre.
   const livre = CORES.find(([id]) => !tags.some((t) => t.cor === id)) ?? CORES[0];
   const atual = item ?? { nome: '', cor: livre[0] };
   abrirCadastro({
-    tabela: 'tags', item, nome: 'tag', recarregar,
+    tabela: 'tags', item, nome: 'tag', perfil, recarregar,
     campos: html`
       <label>Nome<input name="nome" maxlength="40" required value="${atual.nome}" placeholder="Ex.: Vigília" data-falta="Informe o nome."></label>
       <fieldset><legend>Cor</legend><div class="cores">${CORES.map(([id, nome]) => html`<label>
@@ -29,14 +29,13 @@ function abrir(item, tags, recarregar) {
 
 export async function montar(el, { perfil, recarregar, voltar }) {
   const tags = await buscarTags();
-  const edita = podeEditar(perfil, 'agenda');
   el.innerHTML = html`${capa({
-    titulo: 'Tags do calendário', acoes: edita && botaoIncluir('Incluir tag'),
+    titulo: 'Tags do calendário', acoes: pode(perfil, 'agenda', 'criar') && botaoIncluir('Incluir tag'),
     antes: html`<button type="button" class="voltar">${icone('anterior')}Voltar</button>`,
   })}<div class="corpo">${tags.length ? html`<ul class="lista tags">${tags.map((t) => html`<li>
       <i class="amostra ${classeCor(t)}"></i><div><strong>${t.nome}</strong></div>
-      ${edita && lapis(html`data-item="${t.id}"`, t.nome)}</li>`)}</ul>`
+      ${botaoDoItem(perfil, 'tags', t, t.nome)}</li>`)}</ul>`
       : vazio('agenda', 'Nenhuma tag ainda')}</div>`;
   el.querySelector('.voltar').addEventListener('click', voltar);
-  ligarLista(el, tags, (item) => abrir(item, tags, recarregar));
+  ligarLista(el, tags, (item) => abrir(item, tags, perfil, recarregar), recarregar);
 }

@@ -1,6 +1,6 @@
-import { html, avisar, janela, opcoes, MESES, SEMANA, paraData, paraIso, hoje, somarDias, diasEntre, dataLonga, horaCurta } from '../base.js';
+import { html, avisar, janela, opcoes, MESES, SEMANA, paraData, paraIso, hoje, dataLonga, horaCurta } from '../base.js';
 import { icone } from '../icones.js';
-import { consultarTudo, gravar, podeEditar } from '../dados.js';
+import { consultarTudo, gravar, pode, podeAlgo } from '../dados.js';
 import { capa, classeCor, programa } from '../pecas.js';
 import { buscarTags } from './tags.js';
 
@@ -67,7 +67,8 @@ const ler = (form) => ({
 // quando o ano já está acabando.
 const fimDaRepeticao = (data) => `${Number(data.slice(0, 4)) + (data.slice(5, 7) > '09' ? 1 : 0)}-12-31`;
 
-function criar(data, tags, recarregar) {
+// `aoCriar` recebe o evento novo ou, em uma repetição, o primeiro.
+function criar(data, tags, aoCriar) {
   const contar = (form) =>
     datasDaRepeticao(form.data.value, form.repetir.value, form.ate.value);
   janela({
@@ -101,27 +102,19 @@ function criar(data, tags, recarregar) {
       if (form.repetir.value && form.ate.value < dados.data) throw new Error('A data final precisa vir depois da data do evento.');
       if (datas.length > LIMITE_REPETICAO) throw new Error(`Crie no máximo ${LIMITE_REPETICAO} eventos por vez. Escolha uma data final mais próxima.`);
       const serie = datas.length > 1 ? crypto.randomUUID() : null;
-      await gravar((b) => b.from('eventos').insert(datas.map((d) => ({ ...dados, data: d, serie }))));
+      const [{ id }] = await gravar((b) => b.from('eventos').insert(datas.map((d) => ({ ...dados, data: d, serie }))));
       avisar(datas.length > 1 ? `${datas.length} eventos criados` : 'Evento criado');
-      recarregar();
+      aoCriar({ id, data: datas[0] });
     },
   });
 }
+
+export const criarEvento = async (data, aoCriar) => criar(data, await buscarTags(), aoCriar);
 
 const alcance = (e, verbo) => e.serie && html`<fieldset><legend>${verbo}</legend>
   <label class="opcao"><input type="radio" name="alcance" value="este" checked><span>Só este evento</span></label>
   <label class="opcao"><input type="radio" name="alcance" value="proximos"><span>Este e os próximos</span></label>
 </fieldset>`;
-
-// As observações são só deste evento. A mudança de dia vale para todos: se este
-// passou de quarta para quinta, os próximos também passam.
-async function alterarProximos(e, dados) {
-  const { titulo, tag_id, hora, local } = dados;
-  const dias = diasEntre(e.data, dados.data);
-  const serie = await consultarTudo((b) => b.from('eventos').select('*').eq('serie', e.serie).gte('data', e.data).order('data').order('id'));
-  await gravar((b) => b.from('eventos').upsert(serie.map((x) => (x.id === e.id ? { ...x, ...dados }
-    : { ...x, titulo, tag_id, hora, local, data: somarDias(x.data, dias) }))));
-}
 
 export async function editar(e, recarregar) {
   const tags = await buscarTags();
@@ -132,8 +125,9 @@ export async function editar(e, recarregar) {
     async salvar(form) {
       const dados = ler(form);
       if (!dados.titulo) throw new Error('Informe o título.');
-      if (form.alcance?.value === 'proximos') await alterarProximos(e, dados);
-      else await gravar((b) => b.from('eventos').update(dados).eq('id', e.id));
+      await gravar((b) => (form.alcance?.value === 'proximos'
+        ? b.rpc('alterar_proximos', { ...dados, id: e.id })
+        : b.from('eventos').update(dados).eq('id', e.id)));
       avisar('Alterações salvas');
       recarregar();
     },
@@ -158,11 +152,11 @@ export function excluir(e) {
 
 // ----------------------------------------------------------- Calendário
 
-function abrirDia(data, eventos, edita, criarNoDia) {
+function abrirDia(data, eventos, cria, criarNoDia) {
   janela({
     titulo: dataLonga(data),
     corpo: html`<div class="do-dia">${eventos.map((e) => programa(e))}</div>
-      ${edita && html`<button type="button" class="botao simples" data-novo>${icone('incluir')}Criar outro evento neste dia</button>`}`,
+      ${cria && html`<button type="button" class="botao simples" data-novo>${icone('incluir')}Criar outro evento neste dia</button>`}`,
     aoAbrir(form) {
       const fechar = () => form.closest('dialog').close();
       for (const a of form.querySelectorAll('a')) a.addEventListener('click', fechar);
@@ -172,17 +166,17 @@ function abrirDia(data, eventos, edita, criarNoDia) {
 }
 
 // Cada tipo de evento do dia pinta uma faixa do quadradinho.
-function desenharDia(data, eventos, edita) {
+function desenharDia(data, eventos, cria) {
   const numero = Number(data.slice(8));
   const classe = `dia ${data === hoje() ? 'hoje' : ''} ${data < hoje() ? 'passado' : ''}`;
-  if (!eventos.length && !edita) return html`<span class="${classe}">${numero}</span>`;
+  if (!eventos.length && !cria) return html`<span class="${classe}">${numero}</span>`;
   const nomes = eventos.map((e) => e.titulo).join(', ') || 'criar evento';
   const cores = [...new Set(eventos.map((e) => classeCor(e.tags)))];
   return html`<button type="button" class="${classe} ${cores.length ? 'cheio' : 'livre'}" data-dia="${data}"
     title="${nomes}" aria-label="${dataLonga(data)}: ${nomes}">${cores.map((c) => html`<i class="${c}"></i>`)}<b>${numero}</b></button>`;
 }
 
-function mes(primeiro, porDia, edita, comAno) {
+function mes(primeiro, porDia, cria, comAno) {
   const [ano, m] = [primeiro.getFullYear(), primeiro.getMonth()];
   const total = new Date(ano, m + 1, 0).getDate();
   return html`<section class="mes"><h2>${MESES[m]}${comAno && ` de ${ano}`}</h2><div class="dias">
@@ -190,7 +184,7 @@ function mes(primeiro, porDia, edita, comAno) {
     ${Array.from({ length: primeiro.getDay() }, () => html`<span></span>`)}
     ${Array.from({ length: total }, (_, i) => {
       const data = paraIso(new Date(ano, m, i + 1));
-      return desenharDia(data, porDia.get(data) ?? [], edita);
+      return desenharDia(data, porDia.get(data) ?? [], cria);
     })}</div></section>`;
 }
 
@@ -201,35 +195,36 @@ export async function montar(el, { perfil, parametro, recarregar }) {
   const meses = Array.from({ length: 12 }, (_, i) => (ano ? new Date(ano, i, 1) : new Date(anoAtual, mesAtual - 1 + i, 1)));
   const inicio = paraIso(meses[0]);
   const fim = paraIso(new Date(meses[11].getFullYear(), meses[11].getMonth() + 1, 0));
-  const edita = podeEditar(perfil, 'agenda');
+  const cria = pode(perfil, 'agenda', 'criar');
+  const cuida = podeAlgo(perfil, 'agenda'); // das tags também
   const [tags, eventos] = await Promise.all([buscarTags(), consultarTudo((b) => b.from('eventos')
     .select('id, data, hora, titulo, local, tag_id, tags(cor)').gte('data', inicio).lte('data', fim).order('data').order('hora').order('id'))]);
-  const criarNoDia = (data) => criar(data, tags, recarregar);
+  const criarNoDia = (data) => criar(data, tags, () => recarregar());
   const porDia = new Map();
   for (const e of eventos) porDia.set(e.data, [...(porDia.get(e.data) ?? []), e]);
 
-  // Só as cores que aparecem no calendário; quem edita vê todas.
+  // Só as cores que aparecem no calendário; quem cuida das tags vê todas.
   const usadas = new Set(eventos.map((e) => e.tag_id));
-  const legenda = [...tags.filter((t) => edita || usadas.has(t.id)), ...(usadas.has(null) ? [{ nome: 'Sem tag' }] : [])];
+  const legenda = [...tags.filter((t) => cuida || usadas.has(t.id)), ...(usadas.has(null) ? [{ nome: 'Sem tag' }] : [])];
   const anos = ano ? [ano - 1, ano, ano + 1] : [anoAtual, anoAtual + 1];
   el.innerHTML = html`${capa({
     titulo: ano ? `Agenda de ${ano}` : 'Agenda',
     desenho: 'agenda',
-    acoes: edita && html`<button type="button" class="botao" data-criar>${icone('incluir')}Criar evento</button>`,
+    acoes: cria && html`<button type="button" class="botao" data-criar>${icone('incluir')}Criar evento</button>`,
     depois: html`<div class="escolha">
       <a class="botao simples" href="#/agenda" ${ano ? '' : html`aria-current="true"`}>Próximos 12 meses</a>
       ${anos.map((a) => html`<a class="botao simples" href="#/agenda/${a}" ${a === ano ? html`aria-current="true"` : ''}>${a}</a>`)}</div>`,
   })}<div class="corpo">
     <ul class="legenda">${legenda.map((t) => html`<li><i class="${classeCor(t)}"></i>${t.nome}</li>`)}
-      ${edita && html`<li><a href="#/tags">Editar tags</a></li>`}</ul>
-    <div class="ano">${meses.map((m) => mes(m, porDia, edita, !ano))}</div></div>`;
+      ${cuida && html`<li><a href="#/tags">${pode(perfil, 'agenda', 'editar') ? 'Editar tags' : 'Ver as tags'}</a></li>`}</ul>
+    <div class="ano">${meses.map((m) => mes(m, porDia, cria, !ano))}</div></div>`;
 
   const padrao = !ano || ano === anoAtual ? hoje() : inicio;
   el.querySelector('[data-criar]')?.addEventListener('click', () => criarNoDia(padrao));
   el.querySelector('.ano').addEventListener('click', (ev) => {
     const data = ev.target.closest('[data-dia]')?.dataset.dia;
     if (!data) return;
-    if (porDia.has(data)) abrirDia(data, porDia.get(data), edita, criarNoDia);
+    if (porDia.has(data)) abrirDia(data, porDia.get(data), cria, criarNoDia);
     else criarNoDia(data);
   });
 }

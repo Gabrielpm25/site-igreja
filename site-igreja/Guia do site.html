@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guia do site da igreja</title>
+<!-- Feito a partir dos textos de documentos/. Para mudar, edite lá e rode site-igreja-testes/guia.mjs. -->
+<style>
+@font-face{font-family:Oswald;src:url("public/fontes/oswald-latin-wght-normal.woff2") format("woff2");font-weight:200 700}
+@font-face{font-family:Montserrat;src:url("public/fontes/montserrat-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
+:root{--azul:#0f3999;--noite:#0a2566;--nevoa:#eef2fb;--linha:#d3dcef;--ouro:#d9a441;--tinta:#17212b;--cinza:#55617a;
+  --titulo:Oswald,"Arial Narrow",Arial,sans-serif;--texto:Montserrat,Arial,sans-serif;--margem:clamp(20px,5vw,64px)}
+html{color-scheme:only light}
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-columns:300px minmax(0,1fr);font:400 17px/1.6 var(--texto);color:var(--tinta);background:#fff}
+a{color:var(--azul)}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+h1,h2{font-family:var(--titulo);font-weight:600;line-height:1.2;margin:0;text-wrap:balance}
+
+nav{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 16px;background:var(--noite);color:#fff}
+.marca{display:flex;align-items:center;gap:14px;margin:0 12px 24px;font:600 26px/1 var(--titulo)}
+.marca img{height:42px;filter:brightness(0) invert(1)}
+nav ol,nav ul{list-style:none;margin:0;padding:0}
+nav a{display:block;padding:9px 12px;border-radius:8px;color:#dfe7fa;text-decoration:none}
+nav a:hover{background:rgb(255 255 255/.12)}
+nav ol>li>a{font-weight:600}
+nav ol>li.aberto>a{background:#fff;color:var(--azul)}
+nav ul{margin:4px 0 14px 12px;border-left:2px solid rgb(255 255 255/.25);font-size:15px;line-height:1.35}
+nav ul a{padding:7px 12px;border-radius:0 8px 8px 0}
+.com-script nav li:not(.aberto) ul{display:none}
+
+.capa{position:relative;overflow:hidden;isolation:isolate;padding:44px var(--margem) 38px;background:var(--azul);color:#fff}
+.capa::before{content:"";position:absolute;z-index:-1;top:-70px;right:-90px;width:min(820px,150%);aspect-ratio:801/580;background:url("public/faixas.svg") center/contain no-repeat;opacity:.1}
+h1{font-size:clamp(32px,5vw,44px)}
+.corpo{padding:30px var(--margem) 72px;max-width:calc(52rem + 2*var(--margem))}
+h2{margin:46px 0 12px;font-size:28px;color:var(--noite);scroll-margin-top:24px}
+p,ul,ol{margin:0 0 16px}
+.corpo ul,.corpo ol{padding-left:26px}
+.corpo li{margin:6px 0}
+li>ul{margin:6px 0 10px}
+.corpo ol>li::marker{font-weight:700;color:var(--azul)}
+.corpo ul:has(>li>input){list-style:none;padding-left:0}
+input{width:20px;height:20px;margin:0 10px 0 0;vertical-align:-4px}
+code{padding:2px 6px;border-radius:5px;background:var(--nevoa);font:500 .9em/1.4 Consolas,Menlo,monospace;overflow-wrap:anywhere}
+pre{margin:0 0 18px;padding:16px 18px;border-radius:10px;background:var(--nevoa);overflow-x:auto}
+pre code{padding:0;background:none;font-size:15px;line-height:1.6;overflow-wrap:normal}
+.tabela{margin:0 0 20px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;line-height:1.45}
+th,td{padding:11px 18px 11px 0;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+th{border-bottom:2px solid var(--azul);color:var(--noite)}
+td:first-child{font-weight:600}
+th:last-child,td:last-child{padding-right:0}
+.estado{display:inline-block;padding:2px 11px;border-radius:7px;font-weight:700;white-space:nowrap}
+.certo{background:#dff0e4;color:#1e5a38}
+.alerta{background:#fbeccb;color:#6d4a05}
+
+@media (max-width:900px){
+  body{display:block}
+  nav{position:static;height:auto;padding:20px 14px}
+  .marca{margin-bottom:12px}
+  nav ul,.com-script nav li.aberto ul{display:none}
+  nav ol>li.aberto>a{background:none;color:#dfe7fa}
+  .corpo{padding-bottom:52px}
+}
+@media (max-width:600px){
+  th,td{padding-right:12px}
+  table{line-height:1.4;font-size:16px}
+  /* A observação desce para baixo da situação */
+  table:has(.estado) thead,td:empty{display:none}
+  table:has(.estado) tr{display:grid;grid-template-columns:1fr auto;align-items:center;border-bottom:1px solid var(--linha)}
+  table:has(.estado) td{padding:11px 0;border:0}
+  table:has(.estado) td:nth-child(3){grid-column:1/-1;padding-top:0}
+}
+@media print{
+  body{display:block;font-size:11pt}
+  nav{display:none}
+  .capa{padding:0 0 8px;background:none;color:var(--noite)}
+  .capa::before{display:none}
+  .corpo{padding:0;max-width:none}
+  section+section{break-before:page}
+  h2{break-after:avoid;margin-top:26px}
+  tr,li,pre{break-inside:avoid}
+  pre code{white-space:pre-wrap}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Documentos">
+<p class="marca"><img src="public/logo.png" alt="">Guia do site</p>
+<ol>
+<li data-parte="1-como-funciona"><a href="#1-como-funciona">Como o site funciona</a>
+<ul><li><a href="#1-onde-cada-parte-fica">Onde cada parte fica</a></li><li><a href="#1-usar-neste-computador">Usar neste computador</a></li><li><a href="#1-o-caminho-de-uma-informação">O caminho de uma informação</a></li><li><a href="#1-as-áreas">As áreas</a></li><li><a href="#1-quem-pode-o-quê">Quem pode o quê</a></li><li><a href="#1-senha-esquecida">Senha esquecida</a></li><li><a href="#1-hinos-no-holyrics">Hinos no Holyrics</a></li><li><a href="#1-backup">Backup</a></li></ul></li>
+<li data-parte="2-criar-o-banco"><a href="#2-criar-o-banco">Como o banco vai ser criado</a>
+<ul><li><a href="#2-passo-a-passo">Passo a passo</a></li><li><a href="#2-conferir-se-deu-certo">Conferir se deu certo</a></li><li><a href="#2-o-que-cada-tabela-guarda">O que cada tabela guarda</a></li><li><a href="#2-como-o-banco-protege-os-dados">Como o banco protege os dados</a></li><li><a href="#2-mudar-o-banco-depois">Mudar o banco depois</a></li><li><a href="#2-levar-os-dados-deste-computador-para-a-internet">Levar os dados deste computador para a internet</a></li><li><a href="#2-limites-do-plano-grátis">Limites do plano grátis</a></li><li><a href="#2-se-o-único-administrador-esquecer-a-senha">Se o único administrador esquecer a senha</a></li></ul></li>
+<li data-parte="3-publicar"><a href="#3-publicar">Como o site vai ser publicado</a>
+<ul><li><a href="#3-pela-primeira-vez">Pela primeira vez</a></li><li><a href="#3-depois-de-entrar">Depois de entrar</a></li><li><a href="#3-conferir-antes-de-avisar-a-equipe">Conferir antes de avisar a equipe</a></li><li><a href="#3-publicar-uma-mudança">Publicar uma mudança</a></li><li><a href="#3-publicar-sem-o-github">Publicar sem o GitHub</a></li><li><a href="#3-limites-do-plano-grátis">Limites do plano grátis</a></li></ul></li>
+<li data-parte="4-o-que-falta"><a href="#4-o-que-falta">O que falta fazer</a>
+<ul><li><a href="#4-1-agora-neste-computador">1. Agora, neste computador</a></li><li><a href="#4-2-publicar">2. Publicar</a></li><li><a href="#4-3-começar-a-usar-com-a-equipe">3. Começar a usar com a equipe</a></li><li><a href="#4-4-depois">4. Depois</a></li><li><a href="#4-decisões-em-aberto">Decisões em aberto</a></li><li><a href="#4-o-que-só-foi-testado-em-simulação">O que só foi testado em simulação</a></li></ul></li>
+</ol>
+</nav>
+<main>
+<section id="1-como-funciona">
+<div class="capa"><h1>Como o site funciona</h1></div>
+<div class="corpo">
+<p>O site junta em um só lugar a programação da igreja: agenda, escalas, liturgia, anúncios,
+aniversariantes e visitantes. Cada pessoa entra com o próprio login, vê todas as áreas e muda só o
+que o administrador liberou.</p>
+<h2 id="1-onde-cada-parte-fica">Onde cada parte fica</h2>
+<p>É o mesmo site nos dois lugares. Hoje ele funciona em um computador; depois, na internet.</p>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th></th>
+<th>Neste computador, hoje</th>
+<th>Na internet, depois</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Como abre</td>
+<td>dois cliques em <code>Abrir o site.cmd</code></td>
+<td>pelo endereço do site</td>
+</tr>
+<tr>
+<td>Quem usa</td>
+<td>só quem está neste computador</td>
+<td>toda a equipe, no celular ou no computador</td>
+</tr>
+<tr>
+<td>Telas e servidor</td>
+<td>Node.js</td>
+<td>Cloudflare</td>
+</tr>
+<tr>
+<td>Login e banco de dados</td>
+<td>pasta <code>dados</code></td>
+<td>Supabase</td>
+</tr>
+<tr>
+<td>Backup</td>
+<td>pasta <code>backups</code></td>
+<td>Google Drive</td>
+</tr>
+<tr>
+<td>Custo</td>
+<td>nenhum</td>
+<td>nenhum, nos planos grátis</td>
+</tr>
+</tbody></table></div>
+<h2 id="1-usar-neste-computador">Usar neste computador</h2>
+<p>Precisa do <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a>, versão 20 ou mais nova.</p>
+<ol>
+<li>Dê dois cliques em <code>Abrir o site.cmd</code>. O navegador abre em <code>http://localhost:8787</code>.</li>
+<li>Na primeira vez, crie o seu usuário. Ele é o administrador e cria os outros.</li>
+<li>Deixe a janela preta aberta enquanto usa o site. Fechar a janela fecha o site.</li>
+</ol>
+<p>Depois de uma atualização, uma faixa vermelha pode pedir para fechar a janela preta e abrir o site de
+novo. Até lá, valem as regras antigas.</p>
+<p>Não mexa na pasta <code>dados</code> com o site aberto.</p>
+<h2 id="1-o-caminho-de-uma-informação">O caminho de uma informação</h2>
+<ol>
+<li>A pessoa entra com o e-mail e a senha dela.</li>
+<li>A tela pede os dados ao banco, que confere quem é a pessoa e só responde se o acesso dela está ativo.</li>
+<li>Para criar, editar ou excluir, o banco confere a permissão de novo, a cada gravação.</li>
+<li>A mudança entra no histórico, com o nome de quem fez e o horário.</li>
+<li>Antes do culto, o programa Preparar culto lê os hinos da liturgia e monta a playlist do Holyrics.</li>
+</ol>
+<p>Criar usuários, fazer backup e ligar o Holyrics passam pelo servidor do site, porque usam a chave
+secreta do banco. Essa chave nunca chega às telas.</p>
+<h2 id="1-as-áreas">As áreas</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>Área</th>
+<th>O que tem</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Início</td>
+<td>O que vai acontecer na data ou no período escolhido, e se a pessoa está na escala</td>
+</tr>
+<tr>
+<td>Agenda</td>
+<td>Cultos, reuniões e programas do ano, com repetição e tags coloridas</td>
+</tr>
+<tr>
+<td>Escalas</td>
+<td>Quem serve em cada evento</td>
+</tr>
+<tr>
+<td>Liturgia</td>
+<td>A ordem de cada culto, com hinos, músicas e responsáveis</td>
+</tr>
+<tr>
+<td>Anúncios</td>
+<td>Avisos com data para começar e para terminar</td>
+</tr>
+<tr>
+<td>Aniversariantes</td>
+<td>Dia e mês de cada pessoa, que voltam a aparecer todo ano</td>
+</tr>
+<tr>
+<td>Visitantes</td>
+<td>Quem visitou a igreja, separado por ano</td>
+</tr>
+<tr>
+<td>Minha conta</td>
+<td>O que a pessoa pode fazer e a troca de senha</td>
+</tr>
+<tr>
+<td>Usuários, Histórico e Configurações</td>
+<td>Só para administradores</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>A escala e a liturgia são sempre de um evento da Agenda, então a data é cadastrada uma vez só. As
+duas podem ser montadas na página do evento ou nas abas Escalas e Liturgia.</li>
+<li>Quando a pessoa é escolhida na lista de nomes, o Início dela mostra &quot;Você está na escala&quot;.</li>
+<li>Um momento da liturgia sem pessoa usa o nome de quem está na mesma função da escala. A Mensagem usa
+o Pregador.</li>
+<li>Corrigir o nome de um usuário corrige também as escalas e as liturgias dele.</li>
+<li>As tags do calendário mudam pelo próprio site, em Agenda &gt; Editar tags.</li>
+</ul>
+<h2 id="1-quem-pode-o-quê">Quem pode o quê</h2>
+<p>Em cada área, o administrador marca se a pessoa pode criar, editar e excluir. As três opções são
+separadas e começam desligadas.</p>
+<ul>
+<li>Quem não tem nada marcado vê todas as áreas, sem mudar nada.</li>
+<li>A permissão da Agenda vale também para as tags.</li>
+<li>Quem pode criar em Escalas ou em Liturgia monta a de um evento que já existe. Criar o evento pede a
+permissão de criar na Agenda.</li>
+<li>Quem pode excluir na Agenda apaga junto a escala e a liturgia do evento. O site avisa antes.</li>
+<li>Uma permissão retirada deixa de valer na hora, mesmo com a pessoa dentro do site. Os botões somem
+na próxima tela que ela abrir. Desativar um usuário corta o acesso dele do mesmo jeito.</li>
+<li>Só administradores cuidam de usuários, histórico, backup e Holyrics.</li>
+</ul>
+<h2 id="1-senha-esquecida">Senha esquecida</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>Quem esqueceu</th>
+<th>O que fazer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Qualquer pessoa, quando há outro administrador</td>
+<td>Ele cria uma senha provisória em Usuários. Ao entrar, a pessoa escolhe a sua</td>
+</tr>
+<tr>
+<td>O único administrador, neste computador</td>
+<td>Dois cliques em <code>Esqueci a senha.cmd</code></td>
+</tr>
+<tr>
+<td>O único administrador, na internet</td>
+<td><a href="#2-se-o-único-administrador-esquecer-a-senha">Um comando no Supabase</a></td>
+</tr>
+</tbody></table></div>
+<h2 id="1-hinos-no-holyrics">Hinos no Holyrics</h2>
+<p>O Preparar culto usa a API local do Holyrics, que é grátis. A API pela internet é paga.</p>
+<p><strong>Uma vez só, no computador do Holyrics:</strong></p>
+<ol>
+<li>Confira se ele tem o Python, que o painel atual também usa.</li>
+<li>No Holyrics, em Arquivo &gt; Configurações &gt; API Server, ligue o servidor e crie um token com as
+permissões SearchLyrics, GetLyricsPlaylist, RemoveFromLyricsPlaylist e AddLyricsToPlaylist. O
+token que o importador da planilha usa também serve.</li>
+<li>No site, em Configurações &gt; Holyrics, informe a porta e o token. No site deste computador, os dois
+já vêm do <code>config.json</code> do importador, se esse arquivo está na pasta de fora.</li>
+<li>Confira se os hinos estão na biblioteca do Holyrics com três algarismos no título, como 013. As
+músicas são procuradas pelo nome.</li>
+</ol>
+<p><strong>Antes de cada culto:</strong></p>
+<ol>
+<li>Abra o Holyrics. Se usa o site deste computador, abra também o site.</li>
+<li>Dê dois cliques em <code>Preparar culto.cmd</code>. Ele troca a playlist de letras pelos hinos e músicas do
+próximo dia que tem algum no site, a começar por hoje.</li>
+<li>Veja na janela se faltou algum. O que faltou aparece também em Configurações.</li>
+</ol>
+<p>O programa fica nesta pasta depois que o site abre uma vez. No site da internet, ele é baixado em
+Configurações &gt; Holyrics e leva uma chave do site. Se o arquivo parar em outras mãos, abra &quot;Mudar a
+ligação&quot;, use &quot;Bloquear os programas já baixados&quot; e baixe de novo.</p>
+<p>Anúncios, aniversariantes e visitantes ainda vão para o telão pela planilha e pelo painel atual.</p>
+<h2 id="1-backup">Backup</h2>
+<ul>
+<li><strong>Neste computador:</strong> a pasta <code>backups</code> recebe um arquivo por dia, refeito quando algo muda. Em
+Configurações dá para trocar a pasta por outra, como a de um pendrive.</li>
+<li><strong>Na internet:</strong> o Google Drive recebe um arquivo todo dia, às 6h, na pasta &quot;Backups do site da
+igreja&quot;. O Preparar culto também pode guardar uma cópia no computador da mídia.</li>
+<li><strong>Restaurar:</strong> em Configurações, o site volta a ser como no arquivo. Os usuários não mudam. Antes, o
+site baixa uma cópia do que tem no momento.</li>
+</ul>
+<p>Cada lugar guarda os últimos 90 dias. O arquivo tem tudo o que a equipe cadastra; senhas, chaves e
+histórico ficam de fora. Depois de sete dias sem backup, o menu do administrador mostra um ponto
+vermelho.</p>
+</div>
+</section>
+<section id="2-criar-o-banco">
+<div class="capa"><h1>Como o banco vai ser criado</h1></div>
+<div class="corpo">
+<p>O banco da internet ainda não existe. Ele nasce de um arquivo só, o
+<a href="supabase/banco.sql"><code>supabase/banco.sql</code></a>, colado uma vez no Supabase. O banco deste computador
+saiu do mesmo arquivo, então os dois são iguais.</p>
+<h2 id="2-passo-a-passo">Passo a passo</h2>
+<ol>
+<li><strong>Conta:</strong> entre em <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a> com a conta escolhida para a igreja.</li>
+<li><strong>Projeto:</strong> crie um projeto com o nome <code>site-igreja</code>.<ul>
+<li>Na região, escolha South America (São Paulo). Ela não pode ser trocada depois.</li>
+<li>Deixe a Data API ligada. É por ela que as telas leem os dados.</li>
+<li>&quot;Automatically expose new tables&quot; pode ficar desligado. O arquivo já libera o que o site usa.</li>
+<li>Guarde em lugar seguro a senha do banco que o Supabase pede. O site não usa essa senha.</li>
+</ul>
+</li>
+<li><strong>Tabelas e regras:</strong> abra o <code>banco.sql</code> no Bloco de Notas e copie tudo. No Supabase, abra SQL
+Editor, cole e clique em Run. Se aparecer um pedido de confirmação, pode confirmar: o arquivo troca
+regras antigas por novas, sem apagar dados.</li>
+<li><strong>Cadastro fechado:</strong> em Authentication &gt; Sign In / Providers, desligue &quot;Allow new users to sign
+up&quot;. Só administradores criam contas, pelo site.</li>
+<li><strong>Primeiro administrador:</strong> em Authentication &gt; Users, clique em Add user, informe o seu e-mail e
+uma senha e marque a confirmação automática do e-mail. O primeiro usuário vira administrador, então
+crie o seu antes de qualquer outro. O nome dele vem do e-mail; corrija depois no site, em Usuários.</li>
+<li><strong>Chaves:</strong> copie os três dados que a publicação pede. O endereço aparece no botão Connect, e as
+chaves, em Settings &gt; API Keys.</li>
+</ol>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>O que copiar</th>
+<th>Como é</th>
+<th>Onde vai</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Endereço do projeto</td>
+<td><code>https://</code> até <code>.supabase.co</code></td>
+<td>arquivo <code>wrangler.jsonc</code></td>
+</tr>
+<tr>
+<td>Chave pública</td>
+<td>começa com <code>sb_publishable_</code></td>
+<td>arquivo <code>wrangler.jsonc</code></td>
+</tr>
+<tr>
+<td>Chave secreta</td>
+<td>começa com <code>sb_secret_</code></td>
+<td>só no Cloudflare</td>
+</tr>
+</tbody></table></div>
+<p>A chave secreta dá acesso a todos os dados. Não a escreva em arquivos nem envie por mensagem.</p>
+<p>O próximo passo é <a href="#3-publicar">publicar o site</a>.</p>
+<h2 id="2-conferir-se-deu-certo">Conferir se deu certo</h2>
+<p>No Supabase, abra Table Editor:</p>
+<ul>
+<li>são dez tabelas, as da lista abaixo;</li>
+<li><code>tags</code> tem cinco linhas: Culto, Santa Ceia, Reunião, Ensaio e Programa especial;</li>
+<li><code>perfis</code> tem uma linha, a sua, com <code>papel</code> igual a <code>admin</code> e <code>ativo</code> igual a <code>true</code>.</li>
+</ul>
+<h2 id="2-o-que-cada-tabela-guarda">O que cada tabela guarda</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>Tabela</th>
+<th>Guarda</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>perfis</code></td>
+<td>nome, e-mail, se é administrador, o que pode fazer em cada área e se está ativo</td>
+</tr>
+<tr>
+<td><code>eventos</code></td>
+<td>data, hora, título, tag, local, observações e a repetição</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>nome e cor de cada tipo de evento</td>
+</tr>
+<tr>
+<td><code>escalas</code></td>
+<td>função, responsável e observações, dentro de um evento</td>
+</tr>
+<tr>
+<td><code>liturgia</code></td>
+<td>ordem, horário, momento, hino, música e responsável, dentro de um evento</td>
+</tr>
+<tr>
+<td><code>anuncios</code></td>
+<td>título, mensagem, destino e o período em que aparece</td>
+</tr>
+<tr>
+<td><code>aniversariantes</code></td>
+<td>nome, dia, mês, grupo e se deve ser anunciado</td>
+</tr>
+<tr>
+<td><code>visitantes</code></td>
+<td>data, nome, origem, contato e observações</td>
+</tr>
+<tr>
+<td><code>historico</code></td>
+<td>quem mudou o quê, e quando</td>
+</tr>
+<tr>
+<td><code>configuracoes</code></td>
+<td>as ligações com o Google Drive e com o Holyrics</td>
+</tr>
+</tbody></table></div>
+<h2 id="2-como-o-banco-protege-os-dados">Como o banco protege os dados</h2>
+<ul>
+<li>Quem não entrou no site não lê nem grava nada.</li>
+<li>O banco confere a permissão em cada leitura e em cada gravação. Esconder um botão na tela é só
+aparência; quem decide é o banco.</li>
+<li>As senhas ficam no login do Supabase, embaralhadas. Nem o administrador consegue vê-las.</li>
+<li><code>configuracoes</code> só é lida pelo servidor do site, e <code>historico</code>, só por administradores.</li>
+</ul>
+<h2 id="2-mudar-o-banco-depois">Mudar o banco depois</h2>
+<p>Toda mudança é feita no <code>banco.sql</code>, e o arquivo inteiro é colado de novo no SQL Editor. Ele pode ser
+executado quantas vezes for preciso, sem apagar dados. Atualize primeiro o banco e depois o site.</p>
+<p>Neste computador não é preciso colar nada: o site aplica o arquivo sozinho cada vez que abre.</p>
+<h2 id="2-levar-os-dados-deste-computador-para-a-internet">Levar os dados deste computador para a internet</h2>
+<ol>
+<li>No site da internet, crie os usuários com os mesmos e-mails. As senhas não vão no backup, e o
+e-mail igual mantém cada pessoa nas suas escalas.</li>
+<li>No site deste computador, em Configurações, clique em Baixar backup.</li>
+<li>No site da internet, em Configurações, clique em Restaurar e escolha o arquivo.</li>
+</ol>
+<h2 id="2-limites-do-plano-grátis">Limites do plano grátis</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>Limite</th>
+<th>O que muda para nós</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>500 MB de banco</td>
+<td>Configurações mostra quanto já foi usado</td>
+</tr>
+<tr>
+<td>Pausa depois de uma semana com pouco uso</td>
+<td>O site faz uma consulta por dia para evitar isso. O Supabase avisa por e-mail antes, e o botão Resume project traz tudo de volta</td>
+</tr>
+<tr>
+<td>Sem backup</td>
+<td>O do Google Drive precisa ser ligado no site</td>
+</tr>
+</tbody></table></div>
+<p>Conferido em 29/12/2026, nas páginas de <a href="https://supabase.com/pricing" target="_blank" rel="noopener">preços</a> e de
+<a href="https://supabase.com/docs/guides/platform/free-project-pausing" target="_blank" rel="noopener">pausa</a> do Supabase.</p>
+<h2 id="2-se-o-único-administrador-esquecer-a-senha">Se o único administrador esquecer a senha</h2>
+<p>No Supabase, abra SQL Editor e execute isto, com o e-mail dele e uma senha provisória. O site pede
+outra quando ele entrar.</p>
+<pre><code class="language-sql">create extension if not exists pgcrypto with schema extensions;
+with pessoa as (
+  update auth.users set encrypted_password = extensions.crypt(&#39;SENHA PROVISÓRIA&#39;, extensions.gen_salt(&#39;bf&#39;))
+  where email = &#39;nome@exemplo.org&#39; returning id
+)
+update public.perfis set trocar_senha = true where id in (select id from pessoa) returning nome;
+</code></pre>
+</div>
+</section>
+<section id="3-publicar">
+<div class="capa"><h1>Como o site vai ser publicado</h1></div>
+<div class="corpo">
+<p>O site vai para o Cloudflare, a partir do repositório privado <code>site-igreja</code>, no GitHub. Depois da
+primeira vez, cada versão enviada ao GitHub entra no ar sozinha. Nada foi publicado ainda.</p>
+<p>Antes de começar, o banco precisa existir: veja <a href="#2-criar-o-banco">como o banco vai ser criado</a>.</p>
+<h2 id="3-pela-primeira-vez">Pela primeira vez</h2>
+<ol>
+<li><p><strong>Dados públicos:</strong> no arquivo <code>wrangler.jsonc</code> desta pasta, preencha <code>SUPABASE_URL</code> com o endereço
+do projeto e <code>SUPABASE_PUBLISHABLE_KEY</code> com a chave pública. Envie o arquivo ao GitHub. Esses dois
+dados podem ficar no arquivo; a chave secreta, não.</p>
+</li>
+<li><p><strong>Cloudflare:</strong> entre em <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a> com a conta escolhida para
+a igreja. Abra Workers &amp; Pages &gt; Create application &gt; GitHub.</p>
+</li>
+<li><p><strong>Permissão:</strong> o GitHub pergunta o que o Cloudflare pode ver. Escolha &quot;Only select repositories&quot; e
+marque só o <code>site-igreja</code>.</p>
+</li>
+<li><p><strong>Configuração:</strong> preencha como na tabela e clique em Save and Deploy.</p>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Nome do projeto</td>
+<td><code>site-igreja</code></td>
+</tr>
+<tr>
+<td>Branch</td>
+<td><code>main</code></td>
+</tr>
+<tr>
+<td>Root directory</td>
+<td><code>site-igreja</code></td>
+</tr>
+<tr>
+<td>Build command</td>
+<td>em branco</td>
+</tr>
+<tr>
+<td>Deploy command</td>
+<td><code>npx wrangler deploy</code></td>
+</tr>
+</tbody></table></div>
+</li>
+<li><p><strong>Chave secreta:</strong> no projeto criado, abra Settings &gt; Variables and Secrets &gt; Add. O tipo é Secret, o
+nome é <code>SUPABASE_SECRET_KEY</code> e o valor é a chave que começa com <code>sb_secret_</code>. Clique em Deploy.</p>
+</li>
+<li><p><strong>Primeira entrada:</strong> abra o endereço que termina em <code>workers.dev</code> e entre com o administrador criado
+no banco.</p>
+</li>
+</ol>
+<h2 id="3-depois-de-entrar">Depois de entrar</h2>
+<ol>
+<li>Crie os usuários e
+<a href="#2-levar-os-dados-deste-computador-para-a-internet">traga os dados deste computador</a>.</li>
+<li>Em Configurações &gt; Backup, ligue o Google Drive. A janela mostra o passo a passo e já faz o primeiro
+backup.</li>
+<li>No computador do Holyrics, abra o site, informe a porta e o token em Configurações &gt; Holyrics e baixe
+o Preparar culto. O que fica na pasta do site conversa com o site do computador, não com o da
+internet.</li>
+</ol>
+<h2 id="3-conferir-antes-de-avisar-a-equipe">Conferir antes de avisar a equipe</h2>
+<ul>
+<li><input disabled="" type="checkbox"> O site abre no celular e no computador.</li>
+<li><input disabled="" type="checkbox"> Um membro sem permissão vê tudo e não consegue mudar nada.</li>
+<li><input disabled="" type="checkbox"> Um evento criado no celular aparece no computador.</li>
+<li><input disabled="" type="checkbox"> Em Configurações, o backup está &quot;Em dia&quot;.</li>
+<li><input disabled="" type="checkbox"> O Preparar culto coloca os hinos no Holyrics.</li>
+</ul>
+<h2 id="3-publicar-uma-mudança">Publicar uma mudança</h2>
+<ol>
+<li>Se o <code>banco.sql</code> mudou, cole-o primeiro no Supabase.</li>
+<li>Envie a versão nova ao GitHub. O Cloudflare publica sozinho. Neste computador, o <code>Enviar ao GitHub.cmd</code> abre a página de envio e a pasta com os arquivos para arrastar.</li>
+<li>Se algo der errado, volte à versão anterior: no Cloudflare, em Workers &amp; Pages &gt; <code>site-igreja</code> &gt;
+Deployments, abra o menu da versão antiga e escolha Rollback. Os dados não mudam, porque ficam no
+Supabase.</li>
+</ol>
+<h2 id="3-publicar-sem-o-github">Publicar sem o GitHub</h2>
+<p>Serve de reserva. Em um computador com o Node.js, abra o terminal na pasta do site e execute:</p>
+<pre><code>npm install
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put SUPABASE_SECRET_KEY
+</code></pre>
+<p>O último comando pede a chave secreta e só é preciso na primeira vez.</p>
+<h2 id="3-limites-do-plano-grátis">Limites do plano grátis</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>Limite</th>
+<th>O que muda para nós</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>100 mil pedidos por dia ao servidor</td>
+<td>Abrir o site usa um, e as telas não contam</td>
+</tr>
+<tr>
+<td>3.000 minutos por mês para publicar versões</td>
+<td>Cada envio ao GitHub usa um pouco</td>
+</tr>
+<tr>
+<td>Endereço terminado em <code>workers.dev</code></td>
+<td>Um domínio próprio é opcional, e é a única parte paga</td>
+</tr>
+</tbody></table></div>
+<p>Conferido em 29/12/2026, nas páginas de <a href="https://developers.cloudflare.com/workers/platform/limits/" target="_blank" rel="noopener">limites</a>,
+<a href="https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/" target="_blank" rel="noopener">arquivos</a> e
+<a href="https://developers.cloudflare.com/workers/ci-cd/builds/" target="_blank" rel="noopener">publicação</a> do Cloudflare.</p>
+</div>
+</section>
+<section id="4-o-que-falta">
+<div class="capa"><h1>O que falta fazer</h1></div>
+<div class="corpo">
+<p>O site está pronto e passou nos testes, na versão deste computador e em uma cópia simulada da
+internet. Falta testar com o Holyrics da igreja, escolher as contas e publicar.</p>
+<p>Situação em 29/12/2026:</p>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Situação</th>
+<th>Observação</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Login, usuários e permissões</td>
+<td><span class="estado certo">Pronto</span></td>
+<td></td>
+</tr>
+<tr>
+<td>Agenda, escalas e liturgia</td>
+<td><span class="estado certo">Pronto</span></td>
+<td></td>
+</tr>
+<tr>
+<td>Anúncios, aniversariantes e visitantes</td>
+<td><span class="estado certo">Pronto</span></td>
+<td></td>
+</tr>
+<tr>
+<td>Histórico, backup e restauração</td>
+<td><span class="estado certo">Pronto</span></td>
+<td></td>
+</tr>
+<tr>
+<td>Hinos no Holyrics</td>
+<td><span class="estado alerta">Falta testar</span></td>
+<td>O programa está pronto. Falta usar com o Holyrics da igreja</td>
+</tr>
+<tr>
+<td>Banco na internet</td>
+<td><span class="estado alerta">Falta criar</span></td>
+<td>O arquivo está pronto. Falta escolher a conta</td>
+</tr>
+<tr>
+<td>Site na internet</td>
+<td><span class="estado alerta">Falta publicar</span></td>
+<td>A configuração está pronta. Falta escolher a conta</td>
+</tr>
+<tr>
+<td>Dados da planilha no site</td>
+<td><span class="estado alerta">Falta passar</span></td>
+<td></td>
+</tr>
+<tr>
+<td>Anúncios, aniversariantes e visitantes no telão</td>
+<td><span class="estado alerta">Falta fazer</span></td>
+<td>Hoje vão pela planilha</td>
+</tr>
+</tbody></table></div>
+<h2 id="4-1-agora-neste-computador">1. Agora, neste computador</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>O que fazer</th>
+<th>Quem</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fechar a janela preta e abrir o site de novo, para valerem as permissões separadas</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td>Em Usuários, conferir o que cada pessoa pode criar, editar e excluir</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td>Pôr um hino na liturgia de um evento próximo, abrir o Holyrics e testar o Preparar culto</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td>Anotar o que ainda precisa mudar nas telas</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td>Fazer os ajustes e enviar a versão ao GitHub</td>
+<td>quem programa</td>
+</tr>
+</tbody></table></div>
+<h2 id="4-2-publicar">2. Publicar</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>O que fazer</th>
+<th>Quem</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Escolher a conta do Supabase e a do Cloudflare</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td><a href="#2-criar-o-banco">Criar o banco</a></td>
+<td>quem programa, com o administrador entrando nas contas</td>
+</tr>
+<tr>
+<td><a href="#3-publicar">Publicar o site</a></td>
+<td>quem programa, com o administrador entrando nas contas</td>
+</tr>
+<tr>
+<td>Criar os usuários e restaurar o backup deste computador</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td>Ligar o backup no Google Drive</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td>Baixar o Preparar culto no computador do Holyrics e testar</td>
+<td>administrador</td>
+</tr>
+</tbody></table></div>
+<h2 id="4-3-começar-a-usar-com-a-equipe">3. Começar a usar com a equipe</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>O que fazer</th>
+<th>Quem</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Passar para o site a agenda do ano e os dados da planilha</td>
+<td>quem programa, com o administrador conferindo</td>
+</tr>
+<tr>
+<td>Fazer o treinamento</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td>Usar em um culto, com o painel atual pronto como reserva</td>
+<td>equipe</td>
+</tr>
+</tbody></table></div>
+<h2 id="4-4-depois">4. Depois</h2>
+<ul>
+<li>Levar anúncios, aniversariantes e visitantes do site para o Holyrics. Até lá, eles continuam
+precisando estar na planilha.</li>
+<li>Deixar de usar a planilha e o painel atual.</li>
+<li>Pôr o ícone do site na tela inicial do celular.</li>
+<li>Tirar do <code>banco.sql</code> o trecho que converte as permissões antigas, depois que este computador abrir com
+a versão nova.</li>
+</ul>
+<h2 id="4-decisões-em-aberto">Decisões em aberto</h2>
+<div class="tabela"><table>
+<thead>
+<tr>
+<th>Decisão</th>
+<th>Sugestão</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Conta do Supabase e do Cloudflare</td>
+<td>Uma conta da igreja, para não depender de uma pessoa só</td>
+</tr>
+<tr>
+<td>Onde guardar o backup da internet</td>
+<td>No Google Drive da igreja, porque funciona sozinho</td>
+</tr>
+<tr>
+<td>Quem serão os administradores</td>
+<td>Duas pessoas, para uma ajudar a outra quando esquecer a senha</td>
+</tr>
+<tr>
+<td>Quem vê o contato dos visitantes</td>
+<td>Hoje, toda a equipe. Dá para limitar antes de publicar</td>
+</tr>
+</tbody></table></div>
+<h2 id="4-o-que-só-foi-testado-em-simulação">O que só foi testado em simulação</h2>
+<p>Estes pontos passaram nos testes com programas simulados. Vale conferir cada um na primeira vez de
+verdade:</p>
+<ul>
+<li>o Holyrics da igreja;</li>
+<li>as contas do Supabase, do Cloudflare e do Google Drive;</li>
+<li>o site em um celular;</li>
+<li>no Windows, o botão &quot;Abrir a pasta&quot; e o <code>Esqueci a senha.cmd</code>.</li>
+</ul>
+</div>
+</section>
+</main>
+<script>
+document.documentElement.classList.add('com-script');
+const partes = [...document.querySelectorAll('main section')];
+const marcar = () => {
+  const atual = partes.filter((p) => p.getBoundingClientRect().top < innerHeight / 3).at(-1) ?? partes[0];
+  for (const item of document.querySelectorAll('nav ol>li')) item.classList.toggle('aberto', item.dataset.parte === atual.id);
+};
+addEventListener('scroll', marcar, { passive: true });
+marcar();
+</script>
+</body>
+</html>

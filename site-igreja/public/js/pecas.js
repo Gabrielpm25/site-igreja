@@ -17,8 +17,10 @@ export const campoBusca = (rotulo) => html`<label class="busca">${icone('buscar'
   <input type="search" autocomplete="off" placeholder="${rotulo}" aria-label="${rotulo}"></label>`;
 
 // `atributo` já vem escrito, como em html`data-item="${id}"`.
-export const lapis = (atributo, nome) => html`<button type="button" class="lapis" ${atributo}
-  aria-label="Editar ${nome}" title="Editar">${icone('editar')}</button>`;
+const botaoDaLinha = (atributo, nome, verbo, desenho) => html`<button type="button" class="lapis" ${atributo}
+  aria-label="${verbo} ${nome}" title="${verbo}">${icone(desenho)}</button>`;
+export const lapis = (atributo, nome) => botaoDaLinha(atributo, nome, 'Editar', 'editar');
+export const lixeira = (atributo, nome) => botaoDaLinha(atributo, nome, 'Excluir', 'excluir');
 
 export const vazio = (desenho, texto) => html`<p class="vazio">${icone(desenho)}${texto}</p>`;
 
@@ -42,10 +44,17 @@ export const jornada = (data, conteudo, ano) =>
   html`<section class="jornada">${folhinha(data, ano)}<div>${conteudo}</div></section>`;
 
 // Um evento da agenda, com o caminho para abrir a página dele.
+const nomeDoEvento = (e) => html`<h3><a href="#/evento/${e.id}">${e.titulo}${icone('proximo')}</a></h3>
+    ${e.local && html`<p class="local">${icone('local')}${e.local}</p>`}`;
 export const programa = (e, conteudo) => html`<article class="programa">
   <time>${horaCurta(e.hora)}</time><i class="${classeCor(e.tags)}"></i>
-  <div><h3><a href="#/evento/${e.id}">${e.titulo}${icone('proximo')}</a></h3>
-    ${e.local && html`<p class="local">${icone('local')}${e.local}</p>`}${conteudo}</div></article>`;
+  <div>${nomeDoEvento(e)}${conteudo}</div></article>`;
+
+// O mesmo para um conteúdo maior: no celular ele passa por baixo da folhinha e usa a largura toda.
+// Em um dia com mais de um evento, só o primeiro leva a folhinha.
+export const programaLargo = (e, conteudo, comData) => html`<article class="programa largo" data-evento="${e.id}">
+  ${comData && folhinha(e.data)}<time>${horaCurta(e.hora)}</time><i class="${classeCor(e.tags)}"></i>
+  <div class="nome">${nomeDoEvento(e)}</div><div class="dentro">${conteudo}</div></article>`;
 
 // ----------------------------------------------------------------- Culto
 

@@ -2,13 +2,13 @@
 import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { dia } from '../dados.mjs';
-import { CELULAR, abrirJanela, confirmar, criarPessoa, entrar, erros, gravou, ir, passo, quantos, redesenhou, salvar, servidor, texto, textos } from './apoio.mjs';
+import { dia, poder } from '../dados.mjs';
+import { CELULAR, abrirJanela, confirmar, criarPessoa, entrar, erros, excluirAberto, gravou, ir, passo, quantos, redesenhou, salvar, servidor, texto, textos } from './apoio.mjs';
 
 const marca = randomUUID().slice(0, 5);
 let p, admin, helio;
 before(async () => {
-  [admin, helio] = await Promise.all([criarPessoa(`Gestor ${marca}`, { papel: 'admin' }), criarPessoa(`Hélio ${marca}`, { areas: ['visitantes'] })]);
+  [admin, helio] = await Promise.all([criarPessoa(`Gestor ${marca}`, { papel: 'admin' }), criarPessoa(`Hélio ${marca}`, { permissoes: poder(['visitantes'], 'criar', 'editar') })]);
   p = await entrar(admin);
 });
 test.after(async () => {
@@ -63,8 +63,13 @@ passo('Anúncios: data invertida, edição e exclusão', async () => {
   assert.match((await meus(p, '.corpo > .mural .bilhete'))[0], /Domingo às 9h/);
   await p.click('.recolhido summary:has-text("Escondidos")');
   await abrirJanela(p, `[aria-label="Editar Rascunho ${marca}"]`);
-  await redesenhou(p, () => p.click('dialog [data-excluir]'));
-  assert.deepEqual(await gravou(servidor.from('anuncios').select('id').eq('titulo', `Rascunho ${marca}`)), []);
+  await p.click('dialog [data-excluir]');
+  await p.click('dialog:has(.perigo) [data-fechar]'); // desistiu
+  const rascunhos = () => gravou(servidor.from('anuncios').select('id').eq('titulo', `Rascunho ${marca}`));
+  assert.equal((await rascunhos()).length, 1);
+  await abrirJanela(p, `[aria-label="Editar Rascunho ${marca}"]`);
+  assert.equal(await excluirAberto(p), `Excluir Rascunho ${marca}?`);
+  assert.deepEqual(await rascunhos(), []);
 });
 
 passo('Aniversariantes: a semana, o ano e as datas que não existem', async () => {

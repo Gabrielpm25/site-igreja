@@ -52,8 +52,9 @@ const LIGACOES = {
   escalas: '"escalas"."evento_id" = "eventos"."id"',
   liturgia: '"liturgia"."evento_id" = "eventos"."id"',
 };
-// O que as funções do banco devolvem.
-const FUNCOES = { equipe: 'lista', backup: 'valor', situacao: 'valor', backup_atrasado: 'valor', restaurar: 'nada' };
+// O que as funções do banco devolvem. As que mudam registros recebem os dados do pedido.
+const FUNCOES = { equipe: 'lista', backup: 'valor', situacao: 'valor', backup_atrasado: 'valor', restaurar: 'nada', alterar_proximos: 'lista' };
+const MUDAM = ['restaurar', 'alterar_proximos'];
 
 const recusar = (motivo) => { throw new Falha(400, 'PGRST100', motivo); };
 const nome = (texto) => (/^\w+$/.test(texto) ? `"${texto}"` : recusar(`nome inválido: ${texto}`));
@@ -154,13 +155,17 @@ export async function abrirSupabase({ pasta, sql, chaves }) {
     const [, funcao] = /^rpc\/(\w+)$/.exec(caminho) ?? [];
     if (funcao) {
       if (!Object.hasOwn(FUNCOES, funcao)) throw new Falha(404, 'PGRST202', `função desconhecida: ${funcao}`);
-      return como(papel, usuario, async (t) => {
-        if (FUNCOES[funcao] === 'lista') return [200, await emJson(t, `select * from public.${funcao}()`)];
-        if (FUNCOES[funcao] === 'valor') return [200, (await t.query(`select to_json(public.${funcao}())::text as corpo`)).rows[0].corpo];
-        await t.query(`select public.${funcao}($1::jsonb)`, [JSON.stringify(corpo)]);
-        mudancas++;
+      const muda = MUDAM.includes(funcao);
+      const chamada = `public.${funcao}(${muda ? '$1::jsonb' : ''})`;
+      const valores = muda ? [JSON.stringify(corpo)] : [];
+      const resposta = await como(papel, usuario, async (t) => {
+        if (FUNCOES[funcao] === 'lista') return [200, await emJson(t, `select * from ${chamada}`, valores)];
+        if (FUNCOES[funcao] === 'valor') return [200, (await t.query(`select to_json(${chamada})::text as corpo`)).rows[0].corpo];
+        await t.query(`select ${chamada}`, valores);
         return [204, null];
       });
+      if (muda) mudancas++;
+      return resposta;
     }
     if (metodo === 'GET') return [200, await como(papel, usuario, (t) => emJson(t, selecionar(caminho, parametros)))];
     if (!['POST', 'PATCH', 'DELETE'].includes(metodo)) throw new Falha(405, 'PGRST117', 'método desconhecido');

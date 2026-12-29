@@ -142,6 +142,14 @@ export const salvar = (p) => redesenhou(p, async () => {
   await confirmar(p);
   await p.waitForSelector('dialog', { state: 'detached' });
 });
+// Exclui o item da janela aberta e devolve a pergunta que o site faz antes.
+export async function excluirAberto(p) {
+  await p.click('dialog [data-excluir]');
+  await p.waitForSelector('dialog .botao.perigo');
+  const pergunta = await texto(p, 'dialog[open] h2');
+  await salvar(p);
+  return pergunta;
+}
 
 // O texto como a pessoa lê: sem o que está escondido e com as quebras de linha viradas em espaço.
 const limpar = (t) => t.replace(/\s+/g, ' ').trim();

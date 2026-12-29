@@ -141,6 +141,7 @@ passo('Ligação com o Holyrics: confere a porta e não mostra o token de novo',
   await p.fill('[name=token]', TOKEN);
   await salvar(p);
   assert.equal((await situacoes(p))[1], 'Pronto para usar');
+  assert.deepEqual([await quantos(p, '[data-mostrar]'), await quantos(p, '[data-programa]')], LOCAL ? [1, 0] : [0, 1]);
   await abrirJanela(p, '[data-holyrics]');
   assert.equal(await p.getAttribute('[name=token]', 'placeholder'), 'Salvo, termina em 1234');
   assert.ok(!(await p.content()).includes(TOKEN));

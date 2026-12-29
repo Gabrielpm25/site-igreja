@@ -1,16 +1,16 @@
 import { html, hoje, porData, semAcento } from '../base.js';
-import { consultarTudo, podeEditar } from '../dados.js';
-import { capa, botaoIncluir, campoBusca, lapis, jornada, lembrarGrupos, recolhido, vazio } from '../pecas.js';
-import { abrirCadastro, exigirTexto, ligarLista } from './cadastro.js';
+import { consultarTudo, pode } from '../dados.js';
+import { capa, botaoIncluir, campoBusca, jornada, lembrarGrupos, recolhido, vazio } from '../pecas.js';
+import { abrirCadastro, botaoDoItem, exigirTexto, ligarLista } from './cadastro.js';
 
 // Os visitantes ficam guardados de um ano para o outro, um grupo por ano.
 const grupos = new Map(); // os anos que a pessoa abriu ou fechou
 const anoDe = (data) => data.slice(0, 4);
 
-function abrir(item, recarregar) {
+function abrir(item, perfil, recarregar) {
   const v = item ?? { nome: '', data: hoje(), origem: '', contato: '', observacoes: '' };
   abrirCadastro({
-    tabela: 'visitantes', item, nome: 'visitante', recarregar,
+    tabela: 'visitantes', item, nome: 'visitante', perfil, recarregar,
     campos: html`
       <label>Nome<input name="nome" autocapitalize="words" maxlength="120" required value="${v.nome}" data-falta="Informe o nome."></label>
       <label>Data da visita<input name="data" type="date" min="2000-01-01" max="2100-12-31" required value="${v.data}" data-falta="Informe a data da visita."></label>
@@ -32,16 +32,15 @@ function abrir(item, recarregar) {
 export async function montar(el, { perfil, recarregar }) {
   const visitantes = await consultarTudo((b) => b.from('visitantes').select('*')
     .order('data', { ascending: false }).order('nome').order('id'));
-  const edita = podeEditar(perfil, 'visitantes');
   el.innerHTML = html`${capa({
-    titulo: 'Visitantes', desenho: 'visitantes', acoes: edita && botaoIncluir('Incluir visitante'),
+    titulo: 'Visitantes', desenho: 'visitantes', acoes: pode(perfil, 'visitantes', 'criar') && botaoIncluir('Incluir visitante'),
     depois: visitantes.length > 0 && campoBusca('Buscar nome ou lugar'),
   })}<div class="corpo" data-dias></div>`;
 
   const dias = el.querySelector('[data-dias]');
   const linha = (v) => html`<li><div><strong>${v.nome}</strong>${v.origem && html`<span>${v.origem}</span>`}
       ${v.contato && html`<span>${v.contato}</span>`}${v.observacoes && html`<em>${v.observacoes}</em>`}</div>
-    ${edita && lapis(html`data-item="${v.id}"`, v.nome)}</li>`;
+    ${botaoDoItem(perfil, 'visitantes', v, v.nome)}</li>`;
   // Abre o ano atual ou, sem visitas nele, o último que tem. A busca abre todos os que achou.
   const anos = [...new Set(visitantes.map((v) => anoDe(v.data)))];
   const padrao = anos.find((ano) => ano <= anoDe(hoje())) ?? anos[0];
@@ -58,5 +57,5 @@ export async function montar(el, { perfil, recarregar }) {
   mostrar('');
   el.querySelector('[type=search]')?.addEventListener('input', (ev) => mostrar(ev.target.value));
   lembrarGrupos(dias, grupos);
-  ligarLista(el, visitantes, (item) => abrir(item, recarregar));
+  ligarLista(el, visitantes, (item) => abrir(item, perfil, recarregar), recarregar);
 }

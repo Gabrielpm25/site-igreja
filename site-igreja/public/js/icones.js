@@ -28,6 +28,7 @@ const DESENHOS = {
   telao: html`<path d="M2.5 4h19M4.5 4v11h15V4M12 15v5.5M8 20.5h8"/>`,
   nuvem: html`<path d="M7 19a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.3a4.9 4.9 0 0 1-.5 9.7z"/>`,
   computador: html`<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M12 16.5v4M8 20.5h8"/>`,
+  pasta: html`<path d="M3 19.5V5h6.5l2 2.5H21v12z"/>`,
   baixar: html`<path d="M12 3.5v12M6.5 10L12 15.5l5.5-5.5M4 20.5h16"/>`,
   restaurar: html`<path d="M4 4v5.5h5.5M4.3 9.5A8.5 8.5 0 1 1 3.5 13"/>`,
 

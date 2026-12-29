@@ -1,6 +1,6 @@
 // Conversa com o Supabase e com o servidor do site.
+import { emLista } from './base.js';
 
-// O banco já aceita a área "midia", que entra aqui na fase 2, com o Holyrics.
 export const AREAS = [
   { id: 'agenda', nome: 'Agenda' },
   { id: 'escalas', nome: 'Escalas' },
@@ -10,18 +10,34 @@ export const AREAS = [
   { id: 'visitantes', nome: 'Visitantes' },
 ];
 
-export const podeEditar = (perfil, area) => perfil.papel === 'admin' || perfil.areas.includes(area);
+// Em cada área, criar, editar e excluir são permissões separadas, como "agenda.criar". Quem é
+// administrador pode tudo.
+export const ACOES = ['criar', 'editar', 'excluir'];
+export const pode = (perfil, area, acao) => perfil.papel === 'admin' || perfil.permissoes.includes(`${area}.${acao}`);
+export const podeAlgo = (perfil, area) => ACOES.some((acao) => pode(perfil, area, acao));
+
+// Junta as áreas em que a pessoa pode o mesmo: 'criar e editar' => [Escalas, Visitantes].
+// As que ela só vê ficam em ''.
+export function acessos(perfil) {
+  const grupos = new Map();
+  for (const area of AREAS) {
+    const oque = emLista(ACOES.filter((acao) => pode(perfil, area.id, acao)));
+    grupos.set(oque, [...(grupos.get(oque) ?? []), area]);
+  }
+  return grupos;
+}
 
 let banco;
 
-// Devolve se este é o site local e, nele, se ainda falta criar o primeiro usuário.
+// Devolve se este é o site local e, nele, se falta criar o primeiro usuário e se é preciso abrir o
+// site de novo para usar os arquivos que mudaram.
 export async function conectar(aoSair) {
-  const { url, chave, local, primeiro } = await servidor('GET', '/api/config');
+  const { url, chave, local, primeiro, reabrir } = await servidor('GET', '/api/config');
   banco = window.supabase.createClient(url, chave, { db: { timeout: 20000 } });
   banco.auth.onAuthStateChange((evento) => {
     if (evento === 'SIGNED_OUT') aoSair();
   });
-  return { local, primeiro };
+  return { local, primeiro, reabrir };
 }
 
 const SEM_INTERNET = 'Sem conexão. Confira a internet e tente de novo.';
@@ -54,7 +70,7 @@ export async function consultarTudo(montar) {
 // vazias do banco em vez de darem erro.
 export async function gravar(montar) {
   const linhas = await consultar((b) => montar(b).select('id'), 'A mudança não foi salva. Tente de novo.');
-  if (!linhas.length) throw new Error('Nada foi salvo. O item não existe mais ou você não pode editar esta área.');
+  if (!linhas.length) throw new Error('Nada mudou. O item não existe mais ou você não tem permissão.');
   return linhas;
 }
 

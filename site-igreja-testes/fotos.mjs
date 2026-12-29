@@ -27,10 +27,13 @@ const TELAS = [
   ['evento-escalar', `evento/${culto.id}`, abrirDialogo('[data-escala=""]')],
   ['evento-excluir', `evento/${culto.id}`, abrirDialogo('[data-apagar]')],
   ['agenda-meses', 'agenda'], ['escalas', 'escalas'], ['escalas-mes', `escalas/${sabado(0).slice(0, 7)}`], ['liturgia', 'liturgia'], ['anuncios', 'anuncios'],
+  ['escalas-editar', 'escalas', (p) => p.click('[data-abrir] >> nth=0')], ['liturgia-editar', 'liturgia', (p) => p.click('[data-abrir] >> nth=0')],
+  ['escalas-montar', 'escalas', abrirDialogo('[data-montar]')], ['liturgia-montar', 'liturgia', abrirDialogo('[data-montar]')],
   ['anuncios-editar', 'anuncios', abrirDialogo('[data-item]')], ['aniversariantes', 'aniversariantes'],
   ['aniversariantes-incluir', 'aniversariantes', abrirDialogo('[data-incluir]')],
   ['visitantes', 'visitantes'], ['visitantes-incluir', 'visitantes', abrirDialogo('[data-incluir]')],
-  ['usuarios', 'usuarios'], ['usuarios-criar', 'usuarios', abrirDialogo('[data-criar]')], ['historico', 'historico'], ['configuracoes', 'configuracoes'], ['conta', 'conta'],
+  ['usuarios', 'usuarios'], ['usuarios-criar', 'usuarios', abrirDialogo('[data-criar]')],
+  ['usuarios-editar', 'usuarios', abrirDialogo('[aria-label="Editar Helena Prado"]')], ['historico', 'historico'], ['configuracoes', 'configuracoes'], ['conta', 'conta'],
 ];
 
 const navegador = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--lang=pt-BR'], env: { ...process.env, LANGUAGE: 'pt_BR' } });

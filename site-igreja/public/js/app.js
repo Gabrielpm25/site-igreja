@@ -151,15 +151,19 @@ async function abrirTela() {
   const demora = setTimeout(() => vez === abertura && tela.setAttribute('aria-busy', 'true'), 300);
   const area = document.createElement('div');
   area.className = 'conteudo';
+  // O perfil vem junto: uma permissão dada ou retirada já vale nesta tela, sem entrar de novo.
+  const lendo = meuPerfil().catch(() => perfil);
   try {
-    await item.tela.montar(area, { perfil, parametro, recarregar: abrirTela, reiniciar: iniciar, avisarBackup, voltar });
+    await item.tela.montar(area, { perfil, parametro, recarregar: abrirTela, avisarBackup, voltar });
   } catch (erro) {
     area.innerHTML = html`${capa({ titulo: item.nome })}<div class="corpo"><p class="erro">${explicar(erro)}</p>
       <button type="button" class="botao simples">Tentar de novo</button></div>`;
     area.querySelector('button').addEventListener('click', abrirTela);
   }
+  const agora = await lendo;
   clearTimeout(demora);
   if (vez !== abertura) return;
+  if (JSON.stringify(agora) !== JSON.stringify(perfil)) { await iniciar(agora); return; }
   tela.removeAttribute('aria-busy');
   tela.replaceChildren(area);
   if (!mudou) return;
@@ -170,8 +174,9 @@ async function abrirTela() {
   enderecoAberto = endereco;
 }
 
-async function iniciar() {
-  perfil = await meuPerfil();
+// `lido` é o perfil, quando quem chama já o tem.
+async function iniciar(lido) {
+  perfil = lido ?? await meuPerfil();
   if (!perfil) return telaLogin();
   if (!perfil.ativo) {
     await sair();
@@ -196,6 +201,10 @@ try {
     telaLogin();
   });
   ({ local } = situacao);
+  // Um servidor aberto antes desta mudança nem responde `reabrir`.
+  if (local && situacao.reabrir !== false) {
+    document.body.insertAdjacentHTML('afterbegin', '<p class="reabrir" role="status">O site foi atualizado. Para terminar, feche a janela preta e abra o site de novo.</p>');
+  }
   if (situacao.primeiro) telaPrimeiroAcesso();
   else await iniciar();
 } catch (erro) {

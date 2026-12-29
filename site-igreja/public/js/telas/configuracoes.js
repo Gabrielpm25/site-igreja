@@ -204,9 +204,9 @@ const holyrics = (h, local) => bloco('telao', 'Holyrics', situacaoDoHolyrics(h),
   ${h.ultimo && html`<p>Último uso: <b>${quando(h.ultimo.quando)}</b>${!h.ultimo.erro && `, ${h.ultimo.prontos} na playlist`}</p>
     ${h.ultimo.erro && html`<p class="erro">${h.ultimo.erro}</p>`}
     ${itens('Não achei no Holyrics', h.ultimo.faltam)}${itens('Confira se é a música certa', h.ultimo.conferir)}`}
-  ${local && h.token && html`<p>O ${PROGRAMA} está na pasta do site, neste computador.</p>`}
+  ${local && h.token && html`<p>O ${PROGRAMA} já está neste computador, na pasta do site.</p>`}
   <div class="acoes">
-    ${!local && h.token && botao('programa', 'baixar', 'Baixar o programa', h.ultimo ? 'simples' : '')}
+    ${h.token && botao(...(local ? ['mostrar', 'pasta', 'Abrir a pasta'] : ['programa', 'baixar', 'Baixar o programa']), h.ultimo ? 'simples' : '')}
     ${botao('holyrics', h.token ? 'editar' : 'telao', h.token ? 'Mudar a ligação' : 'Configurar', h.token ? 'simples' : '')}
   </div>`);
 
@@ -268,6 +268,10 @@ export async function montar(el, { recarregar, avisarBackup }) {
     restaurar: () => restaurar(recarregar),
     holyrics: () => configurarHolyrics(c.holyrics, c.local, recarregar),
     programa: baixarPrograma,
+    async mostrar() {
+      await servidor('POST', `${API}programa`);
+      avisar('A pasta abriu em outra janela');
+    },
   };
   for (const [nome, acao] of Object.entries(ACOES)) {
     el.querySelector(`[data-${nome}]`)?.addEventListener('click', async (ev) => {

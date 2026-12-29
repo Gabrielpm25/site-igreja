@@ -17,14 +17,31 @@ create table if not exists public.perfis (
   nome text not null check (length(trim(nome)) between 1 and 120),
   email text not null,
   papel text not null default 'membro' check (papel in ('admin', 'membro')),
-  -- Áreas que a pessoa pode editar. Quem é admin edita todas.
-  areas text[] not null default '{}' check (
-    areas <@ array['agenda','escalas','liturgia','anuncios','aniversariantes','visitantes','midia']
-  ),
   ativo boolean not null default false,
   trocar_senha boolean not null default false,
   criado_em timestamptz not null default now()
 );
+-- O que a pessoa pode criar, editar e excluir, área por área. Quem é admin pode tudo.
+alter table public.perfis add column if not exists permissoes text[] not null default '{}' check (permissoes <@ array[
+  'agenda.criar', 'agenda.editar', 'agenda.excluir',
+  'escalas.criar', 'escalas.editar', 'escalas.excluir',
+  'liturgia.criar', 'liturgia.editar', 'liturgia.excluir',
+  'anuncios.criar', 'anuncios.editar', 'anuncios.excluir',
+  'aniversariantes.criar', 'aniversariantes.editar', 'aniversariantes.excluir',
+  'visitantes.criar', 'visitantes.editar', 'visitantes.excluir']);
+
+-- Bancos mais antigos só guardavam as áreas que a pessoa edita: cada uma vira criar e editar.
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'perfis' and column_name = 'areas') then
+    alter table public.perfis add column if not exists pode_excluir boolean not null default false;
+    update public.perfis set permissoes = array(
+      select area || '.' || acao from unnest(areas) as area, unnest(array['criar', 'editar', 'excluir']) as acao
+      where area <> 'midia' and (acao <> 'excluir' or pode_excluir));
+    alter table public.perfis drop column areas, drop column pode_excluir;
+  end if;
+end $$;
 
 -- Tags do calendário. São editadas pelo site, na agenda.
 create table if not exists public.tags (
@@ -149,11 +166,12 @@ language sql stable security definer set search_path = '' as $$
     select 1 from public.perfis where id = auth.uid() and ativo and papel = 'admin')
 $$;
 
-create or replace function app.pode(area text) returns boolean
+-- `acao` é criar, editar ou excluir.
+create or replace function app.pode(area text, acao text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.perfis
-    where id = auth.uid() and ativo and (papel = 'admin' or area = any (areas)))
+    where id = auth.uid() and ativo and (papel = 'admin' or area || '.' || acao = any (permissoes)))
 $$;
 
 -- Nomes da equipe, para montar escalas sem expor e-mails e permissões.
@@ -161,6 +179,20 @@ create or replace function public.equipe() returns table (id uuid, nome text)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.nome from public.perfis p
   where p.ativo and app.ativo() order by p.nome
+$$;
+
+-- Muda um evento e os próximos da mesma repetição, com as permissões de quem pede. As observações
+-- são só deste evento. A mudança de dia vale para todos: se este passou de quarta para quinta, os
+-- próximos também passam.
+create or replace function public.alterar_proximos(jsonb) returns setof public.eventos
+language sql set search_path = '' as $$
+  update public.eventos e set
+    titulo = $1 ->> 'titulo', tag_id = ($1 ->> 'tag_id')::uuid, hora = ($1 ->> 'hora')::time, local = $1 ->> 'local',
+    observacoes = case when e.id = este.id then $1 ->> 'observacoes' else e.observacoes end,
+    data = e.data + (($1 ->> 'data')::date - este.data)
+  from public.eventos este
+  where este.id = ($1 ->> 'id')::uuid and e.serie = este.serie and e.data >= este.data
+  returning e.*
 $$;
 
 -- ------------------------------------------------ Perfil de cada usuário
@@ -347,12 +379,12 @@ $$;
 -- ------------------------------------------------------------ Permissões
 
 revoke all on all functions in schema app from public;
-revoke all on function public.equipe(), public.backup_atrasado() from public, anon;
+revoke all on function public.equipe(), public.backup_atrasado(), public.alterar_proximos(jsonb) from public, anon;
 revoke all on function public.backup(), public.restaurar(jsonb), public.situacao() from public, anon, authenticated;
 grant execute on function public.backup(), public.restaurar(jsonb), public.situacao() to service_role;
 grant usage on schema app to authenticated;
-grant execute on function app.ativo(), app.admin(), app.pode(text) to authenticated;
-grant execute on function public.equipe(), public.backup_atrasado() to authenticated;
+grant execute on function app.ativo(), app.admin(), app.pode(text, text) to authenticated;
+grant execute on function public.equipe(), public.backup_atrasado(), public.alterar_proximos(jsonb) to authenticated;
 
 revoke all on public.perfis, public.eventos, public.escalas, public.liturgia,
   public.anuncios, public.aniversariantes, public.visitantes, public.historico, public.tags,
@@ -378,7 +410,7 @@ create policy ver on public.historico for select to authenticated using ((select
 -- Sem nenhuma regra, ninguém lê as configurações além do servidor do site.
 alter table public.configuracoes enable row level security;
 
--- Todo usuário ativo vê todas as áreas; quem tem a área (ou é administrador) edita.
+-- Todo usuário ativo vê todas as áreas. Criar, editar e excluir são permissões separadas em cada uma.
 do $$
 declare t text; area text;
 begin
@@ -390,10 +422,12 @@ begin
     execute format('drop policy if exists alterar on public.%I', t);
     execute format('drop policy if exists excluir on public.%I', t);
     execute format('create policy ver on public.%I for select to authenticated using ((select app.ativo()))', t);
-    execute format('create policy incluir on public.%I for insert to authenticated with check ((select app.pode(%L)))', t, area);
-    execute format('create policy alterar on public.%I for update to authenticated using ((select app.pode(%L))) with check ((select app.pode(%L)))', t, area, area);
-    execute format('create policy excluir on public.%I for delete to authenticated using ((select app.pode(%L)))', t, area);
+    execute format('create policy incluir on public.%I for insert to authenticated with check ((select app.pode(%L, ''criar'')))', t, area);
+    execute format('create policy alterar on public.%1$I for update to authenticated using ((select app.pode(%2$L, ''editar''))) with check ((select app.pode(%2$L, ''editar'')))', t, area);
+    execute format('create policy excluir on public.%I for delete to authenticated using ((select app.pode(%L, ''excluir'')))', t, area);
   end loop;
 end $$;
+-- As funções das permissões antigas, que as regras acima deixaram de usar.
+drop function if exists app.pode(text), app.pode_excluir(text);
 
 notify pgrst, 'reload schema';

@@ -3,7 +3,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,9 +20,15 @@ mkdirSync(SITE, { recursive: true });
 for (const parte of ['public', 'src', 'supabase', 'local', 'package.json']) cpSync(path.join(ORIGEM, parte), path.join(SITE, parte), { recursive: true });
 writeFileSync(path.join(FORA, 'config.json'), '\ufeff' + JSON.stringify({ planilha: 'x', holyrics: { base_url: 'http://127.0.0.1:3501', token: 'token-da-planilha' } }));
 
+// No lugar do Windows Explorer, um programa que só anota o que pediram para ele abrir.
+const PEDIDO = path.join(FORA, 'explorer.txt');
+writeFileSync(path.join(FORA, 'explorer.exe'), `#!/bin/sh\nprintf %s "$1" > "${PEDIDO}"\nexit 1\n`, { mode: 0o755 });
+
 // Abre o programa como em uma janela: dá para digitar nela e esperar um texto aparecer.
 function abrirJanela(...argumentos) {
-  const janela = spawn(NODE, ['local/servidor.js', ...argumentos], { cwd: SITE, env: { ...process.env, PORTA, SEM_NAVEGADOR: '1' } });
+  const janela = spawn(NODE, ['local/servidor.js', ...argumentos], {
+    cwd: SITE, env: { ...process.env, PORTA, SEM_NAVEGADOR: '1', PATH: `${FORA}:${process.env.PATH}` },
+  });
   let tela = '';
   for (const saida of [janela.stdout, janela.stderr]) saida.on('data', (parte) => { tela += parte; });
   janela.fim = new Promise((pronto) => { janela.on('close', () => pronto(tela)); });
@@ -86,9 +92,16 @@ passo('O Holyrics já vem configurado e o backup é guardado sozinho', async () 
   await p.click('dialog [data-fechar]');
   assert.deepEqual(readdirSync(path.join(SITE, 'backups')).length, 1);
   assert.equal(await quantos(p, '[data-programa]'), 0, 'não precisa baixar');
-  const programa = readFileSync(path.join(SITE, 'Preparar culto.cmd'), 'utf8');
+  const arquivo = path.join(SITE, 'Preparar culto.cmd');
+  const programa = readFileSync(arquivo, 'utf8');
   assert.ok(programa.startsWith('@python -x "%~f0" ') && !programa.includes('{{') && !/[^\r]\n/.test(programa));
   assert.ok(programa.includes(`SITE = "http://localhost:${PORTA}"`));
+
+  rmSync(arquivo); // alguém levou o programa para outra pasta
+  await p.click('[data-mostrar]');
+  await p.waitForSelector('text=A pasta abriu em outra janela');
+  assert.equal(readFileSync(PEDIDO, 'utf8'), `/select,"${arquivo}"`);
+  assert.equal(readFileSync(arquivo, 'utf8'), programa);
 });
 
 passo('Um segundo clique não abre outro site por cima', async () => {
@@ -96,6 +109,39 @@ passo('Um segundo clique não abre outro site por cima', async () => {
   assert.match(await outro.fim, /O site já está aberto/);
   assert.equal(outro.exitCode, 0);
   assert.equal(processo.exitCode, null);
+});
+
+passo('Se o programa muda com o site aberto, uma faixa pede para abrir de novo', async () => {
+  const faixa = async () => {
+    await p.goto('about:blank');
+    await p.goto(ENDERECO);
+    await p.waitForSelector('#tela .capa');
+    return textos(p, '.reabrir');
+  };
+  const AVISO = ['O site foi atualizado. Para terminar, feche a janela preta e abra o site de novo.'];
+  assert.deepEqual(await faixa(), []);
+  // As telas valem sem reabrir; as regras do banco e o servidor, não.
+  writeFileSync(path.join(SITE, 'public', 'estilo.css'), `${readFileSync(path.join(SITE, 'public', 'estilo.css'), 'utf8')}\n`);
+  assert.deepEqual(await faixa(), []);
+  for (const arquivo of ['supabase/banco.sql', 'src/servidor.js', 'local/supabase.js']) {
+    const [onde, antes] = [path.join(SITE, arquivo), readFileSync(path.join(SITE, arquivo), 'utf8')];
+    writeFileSync(onde, `${antes}\n`);
+    assert.deepEqual(await faixa(), AVISO, arquivo);
+    writeFileSync(onde, antes);
+  }
+  writeFileSync(path.join(SITE, 'supabase', 'banco.sql'), `${readFileSync(path.join(SITE, 'supabase', 'banco.sql'), 'utf8')}\n-- mudou\n`);
+  assert.deepEqual(await faixa(), AVISO);
+  await fechar('SIGTERM');
+  await abrirSite();
+  assert.deepEqual(await faixa(), []);
+
+  // Um site aberto antes de esta faixa existir nem diz se mudou.
+  await p.route('**/api/config', async (pedido) => {
+    const { reabrir, ...antigo } = await (await pedido.fetch()).json();
+    await pedido.fulfill({ json: antigo });
+  });
+  assert.deepEqual(await faixa(), AVISO);
+  await p.unroute('**/api/config');
 });
 
 passo('Os dados continuam lá, mesmo se o computador desligar de repente', async () => {

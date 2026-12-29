@@ -18,7 +18,7 @@ Antes de começar, o banco precisa existir: veja [como o banco vai ser criado](2
 
    | Campo | Valor |
    | --- | --- |
-   | Nome do projeto | `site-igreja` |
+   | Nome do projeto | `asdmr-vitoria` |
    | Branch | `main` |
    | Root directory | `site-igreja` |
    | Build command | em branco |
@@ -52,7 +52,7 @@ Antes de começar, o banco precisa existir: veja [como o banco vai ser criado](2
 1. Se o `banco.sql` mudou, cole-o primeiro no Supabase.
 2. Envie a versão nova ao GitHub. O Cloudflare publica sozinho. Neste computador, o `Enviar ao
    GitHub.cmd` abre a página de envio e a pasta com os arquivos para arrastar.
-3. Se algo der errado, volte à versão anterior: no Cloudflare, em Workers & Pages > `site-igreja` >
+3. Se algo der errado, volte à versão anterior: no Cloudflare, em Workers & Pages > `asdmr-vitoria` >
    Deployments, abra o menu da versão antiga e escolha Rollback. Os dados não mudam, porque ficam no
    Supabase.
 

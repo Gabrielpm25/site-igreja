@@ -61,9 +61,9 @@ const PESSOAS = [
 ];
 export const emailDe = (nome) => `${nome.split(' ')[0].normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()}@exemplo.org`;
 
-export async function criarPessoas() {
+export async function criarPessoas(pessoas = PESSOAS) {
   const ids = {};
-  for (const p of PESSOAS) {
+  for (const p of pessoas) {
     const { user } = certo(await servidor.auth.admin.createUser({
       email: emailDe(p.nome), password: SENHA, email_confirm: true, user_metadata: { nome: p.nome },
     }), p.nome);
@@ -191,7 +191,23 @@ export async function criarDados(ids) {
   }
 }
 
+// Só o administrador e um registro de cada: as telas também precisam ficar boas quase vazias.
+async function criarPoucos() {
+  const { Gabriel } = await criarPessoas(PESSOAS.slice(0, 1));
+  const gabriel = await entrarComo(emailDe('Gabriel'));
+  const incluir = async (tabela, linhas) => certo(await gabriel.from(tabela).insert(linhas).select('*'), tabela);
+  const [{ id: tag_id }] = certo(await gabriel.from('tags').select('id').eq('nome', 'Culto'), 'tags');
+  const [{ id: evento_id }] = await incluir('eventos', [0, 8].map((n) => ({ data: sabado(n), hora: '10:30', titulo: 'Culto divino', tag_id })));
+  await incluir('escalas', { evento_id, funcao: 'Dirigente', responsavel: 'Gabriel', perfil_id: Gabriel });
+  await incluir('liturgia', { evento_id, ordem: 1, horario: '10:30', momento: 'Abertura', tipo: 'hino', hino: '12' });
+  await incluir('anuncios', { titulo: 'Campanha solidária', mensagem: 'Traga alimentos', destino: 'Toda a igreja', data_inicial: dia(0), data_final: dia(20) });
+  const [, mes, d] = dia(2).split('-').map(Number);
+  await incluir('aniversariantes', { nome: 'Davi', dia: d, mes });
+  await incluir('visitantes', { data: dia(0), nome: 'Pedro' });
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  await criarDados(await criarPessoas());
+  if (process.env.POUCOS) await criarPoucos();
+  else await criarDados(await criarPessoas());
   console.log(`Dados de exemplo prontos. Entre com ${emailDe('Gabriel')} e a senha ${SENHA}`);
 }

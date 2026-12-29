@@ -2,12 +2,11 @@
 // Com outra pessoa: PESSOA=Carlos node fotos.mjs /tmp/fotos-membro inicio,agenda,conta
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
-import { SENHA, emailDe, sabado, servidor } from './dados.mjs';
+import { SENHA, SITE, emailDe, sabado, servidor } from './dados.mjs';
 
 const [pasta = '/tmp/site-igreja-testes/fotos', escolhidas = ''] = process.argv.slice(2);
 const filtros = escolhidas.split(',');
 mkdirSync(pasta, { recursive: true });
-const SITE = 'http://localhost:8787/';
 // Outros tamanhos: TAMANHOS=tablet:820x1180,mini:360x740 node fotos.mjs
 const TAMANHOS = Object.fromEntries((process.env.TAMANHOS ?? 'pc:1366x768,cel:390x844').split(',').map((t) => {
   const [nome, medida] = t.split(':');
@@ -31,7 +30,7 @@ const TELAS = [
   ['anuncios-editar', 'anuncios', abrirDialogo('[data-item]')], ['aniversariantes', 'aniversariantes'],
   ['aniversariantes-incluir', 'aniversariantes', abrirDialogo('[data-incluir]')],
   ['visitantes', 'visitantes'], ['visitantes-incluir', 'visitantes', abrirDialogo('[data-incluir]')],
-  ['usuarios', 'usuarios'], ['usuarios-criar', 'usuarios', abrirDialogo('[data-criar]')], ['historico', 'historico'], ['conta', 'conta'],
+  ['usuarios', 'usuarios'], ['usuarios-criar', 'usuarios', abrirDialogo('[data-criar]')], ['historico', 'historico'], ['configuracoes', 'configuracoes'], ['conta', 'conta'],
 ];
 
 const navegador = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--lang=pt-BR'], env: { ...process.env, LANGUAGE: 'pt_BR' } });

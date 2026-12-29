@@ -64,7 +64,7 @@ function telaEntrada(titulo, campos, enviar) {
 
 const telaPrimeiroAcesso = () => telaEntrada('Primeiro acesso', html`
       <p>Crie o seu usuário. Ele será o administrador do site.</p>
-      <label>Nome<input name="nome" autocomplete="name" maxlength="120" required data-falta="Informe o seu nome."></label>
+      <label>Nome<input name="nome" autocomplete="name" autocapitalize="words" maxlength="120" required data-falta="Informe o seu nome."></label>
       <label>E-mail<input name="email" type="email" autocomplete="username" required data-falta="Informe o seu e-mail."></label>
       <label>Senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required
         data-falta="Crie uma senha com pelo menos 8 caracteres."></label>

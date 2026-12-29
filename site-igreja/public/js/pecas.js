@@ -25,6 +25,11 @@ export const vazio = (desenho, texto) => html`<p class="vazio">${icone(desenho)}
 // Grupo que fica fechado até a pessoa tocar, para não encher a tela.
 export const recolhido = (titulo, total, conteudo, aberto = false) => total > 0 && html`<details class="recolhido" data-grupo="${titulo}" ${aberto ? 'open' : ''}>
   <summary>${titulo}<span>${total}</span>${icone('proximo')}</summary>${conteudo}</details>`;
+// Guarda em `grupos` os que a pessoa abriu ou fechou, para continuarem assim depois de incluir ou editar.
+export const lembrarGrupos = (el, grupos) => el.addEventListener('click', (ev) => {
+  const grupo = ev.target.closest('summary')?.parentElement;
+  if (grupo?.dataset.grupo) grupos.set(grupo.dataset.grupo, !grupo.open);
+});
 
 // A data como uma folhinha de calendário. O `ano` entra nas listas que passam de um ano para outro.
 export function folhinha(data, ano) {

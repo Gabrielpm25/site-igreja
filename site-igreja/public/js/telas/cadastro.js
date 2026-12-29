@@ -23,12 +23,15 @@ export const salvarItem = (tabela, item, dados) => gravar((b) => (item
   : b.from(tabela).insert(dados)));
 
 // Janela completa de um item. `item` vazio inclui; preenchido edita e permite excluir.
-export function abrirCadastro({ tabela, item, nome, campos, ler, recarregar }) {
+export function abrirCadastro({ tabela, item, nome, campos, ler, recarregar, aoAbrir }) {
   janela({
     titulo: `${item ? 'Editar' : 'Incluir'} ${nome}`,
     botao: item ? 'Salvar alterações' : `Incluir ${nome}`,
     corpo: html`${campos}${item && html`<button type="button" class="link-perigo" data-excluir>Excluir ${nome}</button>`}`,
-    aoAbrir: (form) => excluirItem(form, tabela, item, recarregar),
+    aoAbrir(form) {
+      excluirItem(form, tabela, item, recarregar);
+      aoAbrir?.(form);
+    },
     async salvar(form) {
       await salvarItem(tabela, item, ler(form));
       avisar(item ? 'Alterações salvas' : 'Incluído');

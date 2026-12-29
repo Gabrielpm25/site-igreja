@@ -1,4 +1,4 @@
-import { html, explicar, hoje, somarDias, paraData, dataCurta, dataLonga, diaEMes, diaMes, porData, primeiroNome } from '../base.js';
+import { html, explicar, hoje, somarDias, paraData, dataCurta, dataLonga, diaEMes, diaMes, outroAno, porData, primeiroNome } from '../base.js';
 import { icone } from '../icones.js';
 import { capa, vazio, jornada, programa, equipe, ordem, participo } from '../pecas.js';
 import { escolherPeriodo, nomePeriodo } from '../periodo.js';
@@ -20,12 +20,15 @@ function periodo() {
   return [hoje(), somarDias(hoje(), Number(escolha) - 1)];
 }
 
+// Quem escolhe no calendário um dia de outro ano vê o ano no título.
+const comAno = (iso) => `${diaEMes(iso)}${Array.isArray(escolha) && outroAno(iso) ? ` de ${outroAno(iso)}` : ''}`;
+
 function titulo([inicio, fim]) {
   if (inicio === fim) {
-    return `Programação de ${inicio === hoje() ? 'hoje' : dataLonga(inicio).split(',')[0].toLowerCase()}, ${diaEMes(inicio)}`;
+    return `Programação de ${inicio === hoje() ? 'hoje' : dataLonga(inicio).split(',')[0].toLowerCase()}, ${comAno(inicio)}`;
   }
   const mesmoMes = inicio.slice(0, 7) === fim.slice(0, 7);
-  return `Programação de ${mesmoMes ? paraData(inicio).getDate() : diaEMes(inicio)} a ${diaEMes(fim)}`;
+  return `Programação de ${mesmoMes ? paraData(inicio).getDate() : comAno(inicio)} a ${comAno(fim)}`;
 }
 
 // Diz se a pessoa está na escala e, em um período, em quais dias.

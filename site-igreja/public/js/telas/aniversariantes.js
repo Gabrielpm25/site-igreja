@@ -22,25 +22,60 @@ export function noPeriodo(pessoas, inicio, fim) {
 }
 export const aniversariantesDoPeriodo = async (inicio, fim) => noPeriodo(await buscar(), inicio, fim);
 
+// O dia e o mês em um calendário sem ano, que se fecha quando a pessoa toca no dia.
+const calendario = ({ dia, mes }) => html`<fieldset class="calendario sem-ano"><legend>Data do aniversário</legend>
+  <details ${dia ? '' : 'open'}><summary><span></span>${icone('agenda')}</summary>
+    <div class="calendario-topo">
+      <button type="button" class="botao simples" data-passo="-1" aria-label="Mês anterior">${icone('anterior')}</button>
+      <select name="mes" aria-label="Mês">${opcoes(MESES.map((m, i) => [String(i + 1), m]), String(mes))}</select>
+      <button type="button" class="botao simples" data-passo="1" aria-label="Próximo mês">${icone('proximo')}</button>
+    </div>
+    <div class="dias">${Array.from({ length: 31 }, (_, i) => html`<label class="dia"><input type="radio" name="dia" value="${i + 1}"
+      required ${i + 1 === dia ? 'checked' : ''} data-falta="Escolha o dia do aniversário.">${i + 1}</label>`)}</div></details></fieldset>`;
+
+function ligarCalendario(form) {
+  const campo = form.querySelector('.sem-ano details');
+  const titulo = campo.querySelector('summary');
+  // Mostra a data escolhida e tira do calendário os dias que o mês não tem.
+  const ajustar = () => {
+    for (const opcao of form.dia) {
+      opcao.disabled = Number(opcao.value) > DIAS_DO_MES[form.mes.value - 1];
+      opcao.parentElement.hidden = opcao.disabled;
+      if (opcao.disabled) opcao.checked = false;
+    }
+    const dia = form.dia.value;
+    titulo.classList.toggle('sem-data', !dia);
+    titulo.firstElementChild.textContent = dia ? `${dia} de ${MESES[form.mes.value - 1].toLowerCase()}` : 'Toque no dia';
+  };
+  campo.addEventListener('change', ajustar);
+  campo.addEventListener('click', (ev) => {
+    const passo = Number(ev.target.closest('button')?.dataset.passo);
+    if (passo) {
+      form.mes.value = ((Number(form.mes.value) + passo + 11) % 12) + 1;
+      ajustar();
+    } else if (ev.target.name === 'dia' && ev.detail) { // as setas do teclado também marcam, mas sem fechar
+      campo.open = false;
+      titulo.focus();
+    }
+  });
+  ajustar();
+}
+
 function abrir(item, recarregar) {
   const p = item ?? { nome: '', dia: '', mes: Number(hoje().slice(5, 7)), grupo: '', mostrar: true };
   abrirCadastro({
     tabela: 'aniversariantes', item, nome: 'aniversariante', recarregar,
     campos: html`
       <label>Nome<input name="nome" maxlength="120" required value="${p.nome}" data-falta="Informe o nome."></label>
-      <div class="dupla">
-        <label>Dia<input name="dia" type="number" min="1" max="31" step="1" required value="${p.dia}" data-falta="Informe um dia de 1 a 31."></label>
-        <label>Mês<select name="mes">${opcoes(MESES.map((m, i) => [String(i + 1), m]), String(p.mes))}</select></label>
-      </div>
+      ${calendario(p)}
       <label>Grupo<input name="grupo" maxlength="80" value="${p.grupo}" placeholder="Ex.: Jovens"></label>
       <label class="opcao"><input type="checkbox" name="mostrar" ${p.mostrar ? 'checked' : ''}>
         <span>Anunciar o aniversário</span></label>`,
-    ler(form) {
-      const dia = Number(form.dia.value);
-      const mes = Number(form.mes.value);
-      if (dia > DIAS_DO_MES[mes - 1]) throw new Error(`${MESES[mes - 1]} não tem dia ${dia}.`);
-      return { nome: exigirTexto(form.nome), dia, mes, grupo: form.grupo.value.trim(), mostrar: form.mostrar.checked };
-    },
+    aoAbrir: ligarCalendario,
+    ler: (form) => ({
+      nome: exigirTexto(form.nome), dia: Number(form.dia.value), mes: Number(form.mes.value),
+      grupo: form.grupo.value.trim(), mostrar: form.mostrar.checked,
+    }),
   });
 }
 

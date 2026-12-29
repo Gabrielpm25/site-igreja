@@ -1,4 +1,4 @@
-import { html, hoje, somarDias, diaMes } from '../base.js';
+import { html, hoje, somarDias, diaMes, outroAno } from '../base.js';
 import { consultar, consultarTudo, podeEditar } from '../dados.js';
 import { capa, botaoIncluir, lapis, vazio, recolhido } from '../pecas.js';
 import { abrirCadastro, exigirTexto, ligarLista } from './cadastro.js';
@@ -11,11 +11,13 @@ const paraTodos = (destino) => /^(toda( a)? igreja)?$/i.test(destino.trim());
 export const anunciosDoPeriodo = (inicio, fim) => consultar((b) => b.from('anuncios').select('*').eq('ativo', true)
   .lte('data_inicial', fim).gte('data_final', inicio).order('data_inicial').order('titulo'));
 
+const data = (iso) => [diaMes(iso), outroAno(iso)].filter(Boolean).join('/');
+
 // As datas dizem quando o anúncio aparece, não quando o evento acontece: só interessam a quem edita.
 export const mural = (anuncios, edita = false, nivel = 3) => html`<div class="mural">${anuncios.map((a) => html`<article class="bilhete">
   <h${nivel}>${a.titulo}</h${nivel}>${a.mensagem && html`<p>${a.mensagem}</p>`}
   ${!paraTodos(a.destino) && html`<span class="etiqueta">${a.destino}</span>`}
-  ${edita && html`<footer><span>Aparece de ${diaMes(a.data_inicial)} a ${diaMes(a.data_final)}</span>${lapis(html`data-item="${a.id}"`, a.titulo)}</footer>`}
+  ${edita && html`<footer><span>Aparece de ${data(a.data_inicial)} a ${data(a.data_final)}</span>${lapis(html`data-item="${a.id}"`, a.titulo)}</footer>`}
 </article>`)}</div>`;
 
 function abrir(item, recarregar) {
@@ -27,8 +29,8 @@ function abrir(item, recarregar) {
       <label>Mensagem<textarea name="mensagem" rows="3">${a.mensagem}</textarea></label>
       <label>Para quem<input name="destino" maxlength="120" value="${a.destino}"></label>
       <div class="dupla">
-        <label>Mostrar de<input name="inicio" type="date" required value="${a.data_inicial}" data-falta="Informe a data inicial."></label>
-        <label>Até<input name="fim" type="date" required value="${a.data_final}" data-falta="Informe a data final."></label>
+        <label>Mostrar de<input name="inicio" type="date" min="2000-01-01" max="2100-12-31" required value="${a.data_inicial}" data-falta="Informe a data inicial."></label>
+        <label>Até<input name="fim" type="date" min="2000-01-01" max="2100-12-31" required value="${a.data_final}" data-falta="Informe a data final."></label>
       </div>
       <label class="opcao"><input type="checkbox" name="ativo" ${a.ativo ? 'checked' : ''}>
         <span>Mostrar este anúncio</span></label>`,

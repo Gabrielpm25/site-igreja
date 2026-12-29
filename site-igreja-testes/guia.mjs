@@ -1,5 +1,6 @@
 // Junta os documentos do site em uma página só, para ler com dois cliques: node guia.mjs
 // O texto fica em site-igreja/documentos/. Mudou um deles, rode de novo.
+// A logo e as letras vão dentro da página, então ela pode ser enviada a outra pessoa.
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
@@ -43,10 +44,15 @@ function converter({ arquivo, texto }) {
   return { id: arquivo.replace('.md', ''), titulo, secoes, corpo };
 }
 
+const embutir = async (arquivo, tipo) =>
+  `url(data:${tipo};base64,${(await readFile(new URL(`public/${arquivo}`, SITE))).toString('base64')})`;
+const letra = (nome) => embutir(`fontes/${nome}-latin-wght-normal.woff2`, 'font/woff2');
+
 const ESTILO = `
-@font-face{font-family:Oswald;src:url("public/fontes/oswald-latin-wght-normal.woff2") format("woff2");font-weight:200 700}
-@font-face{font-family:Montserrat;src:url("public/fontes/montserrat-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
-:root{--azul:#0f3999;--noite:#0a2566;--nevoa:#eef2fb;--linha:#d3dcef;--ouro:#d9a441;--tinta:#17212b;--cinza:#55617a;
+@font-face{font-family:Oswald;src:${await letra('oswald')} format("woff2");font-weight:200 700}
+@font-face{font-family:Montserrat;src:${await letra('montserrat')} format("woff2");font-weight:100 900}
+:root{--logo:${await embutir('logo.png', 'image/png')};
+  --azul:#0f3999;--noite:#0a2566;--nevoa:#eef2fb;--linha:#d3dcef;--ouro:#d9a441;--tinta:#17212b;--cinza:#55617a;
   --titulo:Oswald,"Arial Narrow",Arial,sans-serif;--texto:Montserrat,Arial,sans-serif;--margem:clamp(20px,5vw,64px)}
 html{color-scheme:only light}
 *{box-sizing:border-box}
@@ -57,7 +63,7 @@ h1,h2{font-family:var(--titulo);font-weight:600;line-height:1.2;margin:0;text-wr
 
 nav{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 16px;background:var(--noite);color:#fff}
 .marca{display:flex;align-items:center;gap:14px;margin:0 12px 24px;font:600 26px/1 var(--titulo)}
-.marca img{height:42px;filter:brightness(0) invert(1)}
+.marca::before{content:"";width:50px;aspect-ratio:801/671;background:var(--logo) center/contain no-repeat;filter:brightness(0) invert(1)}
 nav ol,nav ul{list-style:none;margin:0;padding:0}
 nav a{display:block;padding:9px 12px;border-radius:8px;color:#dfe7fa;text-decoration:none}
 nav a:hover{background:rgb(255 255 255/.12)}
@@ -68,7 +74,7 @@ nav ul a{padding:7px 12px;border-radius:0 8px 8px 0}
 .com-script nav li:not(.aberto) ul{display:none}
 
 .capa{position:relative;overflow:hidden;isolation:isolate;padding:44px var(--margem) 38px;background:var(--azul);color:#fff}
-.capa::before{content:"";position:absolute;z-index:-1;top:-70px;right:-90px;width:min(820px,150%);aspect-ratio:801/580;background:url("public/faixas.svg") center/contain no-repeat;opacity:.1}
+.capa::before{content:"";position:absolute;z-index:-1;top:-70px;right:-90px;width:min(820px,150%);aspect-ratio:801/580;background:var(--logo) top/100% auto no-repeat;filter:brightness(0) invert(1);opacity:.1}
 h1{font-size:clamp(32px,5vw,44px)}
 .corpo{padding:30px var(--margem) 72px;max-width:calc(52rem + 2*var(--margem))}
 h2{margin:46px 0 12px;font-size:28px;color:var(--noite);scroll-margin-top:24px}
@@ -149,7 +155,7 @@ export async function montarGuia() {
 </head>
 <body>
 <nav aria-label="Documentos">
-<p class="marca"><img src="public/logo.png" alt="">Guia do site</p>
+<p class="marca">Guia do site</p>
 <ol>
 ${documentos.map((d) => `<li data-parte="${d.id}"><a href="#${d.id}">${d.titulo}</a>
 <ul>${d.secoes.map((s) => `<li><a href="#${s.id}">${s.nome}</a></li>`).join('')}</ul></li>`).join('\n')}

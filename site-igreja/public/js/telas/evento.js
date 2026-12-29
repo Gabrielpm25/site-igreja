@@ -34,7 +34,7 @@ function campoPessoa(pessoas, i, ninguem) {
   return html`<label>Pessoa<select name="pessoa">${opcoes(
       [['', ninguem], ...pessoas.map((p) => [p.id, p.nome]), [OUTRO, 'Outra pessoa ou grupo']],
       pessoa?.id ?? (i.responsavel && OUTRO))}</select></label>
-    <label>Quem?<input name="outraPessoa" maxlength="120" required value="${pessoa ? '' : i.responsavel}" data-falta="Escreva o nome."></label>`;
+    <label>Quem?<input name="outraPessoa" autocapitalize="words" maxlength="120" required value="${pessoa ? '' : i.responsavel}" data-falta="Escreva o nome."></label>`;
 }
 
 function lerPessoa(form, pessoas) {

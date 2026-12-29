@@ -74,8 +74,10 @@ async function carregar(perfil) {
 }
 
 export async function montar(el, { perfil }) {
+  // No celular os nomes são mais curtos, para os seis botões caberem em duas linhas.
+  const curto = (largo, celular) => html`<span class="so-largo">${largo}</span><span class="so-celular">${celular}</span>`;
   const botoes = [
-    ['hoje', 'Hoje'], ['sabado', dataCurta(proximoSabado())],
+    ['hoje', 'Hoje'], ['sabado', curto(dataCurta(proximoSabado()), `Sáb, ${diaMes(proximoSabado())}`)],
     ['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias'],
   ];
   const primeira = await carregar(perfil);
@@ -85,7 +87,7 @@ export async function montar(el, { perfil }) {
     depois: html`<div data-escala>${primeira.escala}</div>
       <div class="escolha" role="group" aria-label="Período">
         ${botoes.map(([id, nome]) => html`<button type="button" class="botao simples" data-periodo="${id}">${nome}</button>`)}
-        <button type="button" class="botao simples" data-calendario>${icone('agenda')}<span></span></button>
+        <button type="button" class="botao simples" data-calendario>${icone('agenda')}${curto('', 'Datas')}</button>
       </div>`,
   })}<div class="corpo" data-resultado>${primeira.corpo}</div>`;
 

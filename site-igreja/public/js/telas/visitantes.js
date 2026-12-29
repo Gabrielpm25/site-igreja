@@ -1,11 +1,10 @@
 import { html, hoje, porData, semAcento } from '../base.js';
 import { consultarTudo, podeEditar } from '../dados.js';
-import { capa, botaoIncluir, campoBusca, lapis, jornada, recolhido, vazio } from '../pecas.js';
+import { capa, botaoIncluir, campoBusca, lapis, jornada, lembrarGrupos, recolhido, vazio } from '../pecas.js';
 import { abrirCadastro, exigirTexto, ligarLista } from './cadastro.js';
 
-// Os visitantes ficam guardados de um ano para o outro, um grupo por ano. Aqui estão os
-// que a pessoa abriu ou fechou, para continuarem assim depois de incluir ou editar.
-const grupos = new Map();
+// Os visitantes ficam guardados de um ano para o outro, um grupo por ano.
+const grupos = new Map(); // os anos que a pessoa abriu ou fechou
 const anoDe = (data) => data.slice(0, 4);
 
 function abrir(item, recarregar) {
@@ -13,7 +12,7 @@ function abrir(item, recarregar) {
   abrirCadastro({
     tabela: 'visitantes', item, nome: 'visitante', recarregar,
     campos: html`
-      <label>Nome<input name="nome" maxlength="120" required value="${v.nome}" data-falta="Informe o nome."></label>
+      <label>Nome<input name="nome" autocapitalize="words" maxlength="120" required value="${v.nome}" data-falta="Informe o nome."></label>
       <label>Data da visita<input name="data" type="date" min="2000-01-01" max="2100-12-31" required value="${v.data}" data-falta="Informe a data da visita."></label>
       <label>De onde veio<input name="origem" maxlength="160" value="${v.origem}" placeholder="Ex.: Bairro Centro"></label>
       <label>Contato<input name="contato" maxlength="160" value="${v.contato}" aria-describedby="regra-contato"></label>
@@ -58,9 +57,6 @@ export async function montar(el, { perfil, recarregar }) {
   };
   mostrar('');
   el.querySelector('[type=search]')?.addEventListener('input', (ev) => mostrar(ev.target.value));
-  dias.addEventListener('click', (ev) => {
-    const grupo = ev.target.closest('summary')?.parentElement;
-    if (grupo) grupos.set(grupo.dataset.grupo, !grupo.open);
-  });
+  lembrarGrupos(dias, grupos);
   ligarLista(el, visitantes, (item) => abrir(item, recarregar));
 }

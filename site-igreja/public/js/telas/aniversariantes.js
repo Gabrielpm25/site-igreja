@@ -1,7 +1,7 @@
 import { html, opcoes, MESES, hoje, somarDias, porData, semAcento } from '../base.js';
 import { icone } from '../icones.js';
 import { consultarTudo, podeEditar } from '../dados.js';
-import { capa, botaoIncluir, campoBusca, lapis, jornada, vazio } from '../pecas.js';
+import { capa, botaoIncluir, campoBusca, lapis, jornada, lembrarGrupos, recolhido, vazio } from '../pecas.js';
 import { abrirCadastro, exigirTexto, ligarLista } from './cadastro.js';
 
 const DIAS_DO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -66,21 +66,28 @@ function abrir(item, recarregar) {
   abrirCadastro({
     tabela: 'aniversariantes', item, nome: 'aniversariante', recarregar,
     campos: html`
-      <label>Nome<input name="nome" maxlength="120" required value="${p.nome}" data-falta="Informe o nome."></label>
+      <label>Nome<input name="nome" autocapitalize="words" maxlength="120" required value="${p.nome}" data-falta="Informe o nome."></label>
       ${calendario(p)}
       <label>Grupo<input name="grupo" maxlength="80" value="${p.grupo}" placeholder="Ex.: Jovens"></label>
       <label class="opcao"><input type="checkbox" name="mostrar" ${p.mostrar ? 'checked' : ''}>
         <span>Anunciar o aniversário</span></label>`,
     aoAbrir: ligarCalendario,
-    ler: (form) => ({
-      nome: exigirTexto(form.nome), dia: Number(form.dia.value), mes: Number(form.mes.value),
-      grupo: form.grupo.value.trim(), mostrar: form.mostrar.checked,
-    }),
+    ler(form) {
+      const dados = {
+        nome: exigirTexto(form.nome), dia: Number(form.dia.value), mes: Number(form.mes.value),
+        grupo: form.grupo.value.trim(), mostrar: form.mostrar.checked,
+      };
+      abertos.set(MESES[dados.mes - 1], true); // quem salvou vê o nome na lista
+      return dados;
+    },
   });
 }
 
 // O ano começa no mês atual, e o mês que já passou vai para o fim.
 const mesesDaqui = () => MESES.map((_, i) => ((Number(hoje().slice(5, 7)) - 1 + i) % 12) + 1);
+// No celular, cada mês é um grupo que abre e fecha. No computador, o ano inteiro fica à vista.
+let largo;
+const abertos = new Map(); // os meses que a pessoa abriu ou fechou
 
 export async function montar(el, { perfil, recarregar }) {
   const pessoas = await buscar();
@@ -89,26 +96,40 @@ export async function montar(el, { perfil, recarregar }) {
   const nome = (p) => html`<strong>${p.nome}</strong>${p.grupo && html`<span>${p.grupo}</span>`}
     ${!p.mostrar && html`<span class="etiqueta">Não anunciar</span>`}`;
 
-  el.innerHTML = html`${capa({ titulo: 'Aniversariantes', desenho: 'aniversariantes', acoes: edita && botaoIncluir('Incluir aniversariante') })}
-    <div class="corpo"><section class="grupo"><h2>Próximos 7 dias</h2>
+  el.innerHTML = html`${capa({
+    titulo: 'Aniversariantes', desenho: 'aniversariantes', acoes: edita && botaoIncluir('Incluir aniversariante'),
+    depois: pessoas.length > 0 && campoBusca('Buscar nome'),
+  })}<div class="corpo">${pessoas.length ? html`<section class="grupo" data-semana><h2>Próximos 7 dias</h2>
       ${semana.length ? html`<div class="festa">${porData(semana).map(([data, doDia]) => jornada(data,
         html`${doDia.map((p) => html`<p class="aniversario">${icone('aniversariantes')}<span>${nome(p)}</span></p>`)}`))}</div>`
         : vazio('aniversariantes', 'Ninguém nos próximos 7 dias')}</section>
-      <section class="grupo"><div class="grupo-topo"><h2>O ano todo</h2>${pessoas.length > 0 && campoBusca('Buscar nome')}</div>
-        <div data-meses></div></section></div>`;
+      <section class="grupo"><h2>O ano todo</h2><div data-meses></div></section>`
+      : vazio('aniversariantes', 'Nenhum aniversariante ainda')}</div>`;
+  ligarLista(el, pessoas, (item) => abrir(item, recarregar));
+  if (!pessoas.length) return;
 
   const meses = el.querySelector('[data-meses]');
-  const mostrar = (busca) => {
-    const achados = pessoas.filter((p) => semAcento(`${p.nome} ${p.grupo}`).includes(semAcento(busca)));
-    meses.innerHTML = achados.length
-      ? html`<div class="meses">${mesesDaqui().map((mes) => {
-          const doMes = achados.filter((p) => p.mes === mes);
-          return doMes.length > 0 && html`<section><h3>${MESES[mes - 1]}</h3><ul>${doMes.map((p) => html`<li>
-            <b>${p.dia}</b><div>${nome(p)}</div>${edita && lapis(html`data-item="${p.id}"`, p.nome)}</li>`)}</ul></section>`;
-        })}</div>`
-      : vazio('aniversariantes', pessoas.length ? 'Ninguém encontrado' : 'Nenhum aniversariante ainda');
+  const busca = el.querySelector('[type=search]');
+  largo ??= matchMedia('(min-width:861px)');
+  const lista = (doMes) => html`<ul class="datas">${doMes.map((p) => html`<li><b>${p.dia}</b><div>${nome(p)}</div>
+    ${edita && lapis(html`data-item="${p.id}"`, p.nome)}</li>`)}</ul>`;
+  const mostrar = () => {
+    const procura = semAcento(busca.value.trim());
+    const ano = mesesDaqui().map((mes) => [MESES[mes - 1],
+      pessoas.filter((p) => p.mes === mes && semAcento(`${p.nome} ${p.grupo}`).includes(procura))]);
+    const comGente = ano.filter(([, doMes]) => doMes.length);
+    el.querySelector('[data-semana]').hidden = Boolean(procura); // o que a pessoa procura vem primeiro
+    if (!comGente.length) meses.innerHTML = vazio('aniversariantes', 'Ninguém encontrado');
+    else if (largo.matches) {
+      meses.innerHTML = html`<div class="meses">${(procura ? comGente : ano).map(([mes, doMes]) =>
+        html`<section class="${doMes.length ? '' : 'sem-ninguem'}"><h3>${mes}</h3>${doMes.length > 0 && lista(doMes)}</section>`)}</div>`;
+    } else {
+      meses.innerHTML = html`${comGente.map(([mes, doMes], i) =>
+        recolhido(mes, doMes.length, lista(doMes), procura ? true : abertos.get(mes) ?? i === 0))}`;
+    }
   };
-  mostrar('');
-  el.querySelector('[type=search]')?.addEventListener('input', (ev) => mostrar(ev.target.value));
-  ligarLista(el, pessoas, (item) => abrir(item, recarregar));
+  mostrar();
+  busca.addEventListener('input', mostrar);
+  largo.onchange = mostrar;
+  lembrarGrupos(meses, abertos);
 }

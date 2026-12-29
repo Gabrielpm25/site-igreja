@@ -62,7 +62,7 @@ function criar(recarregar) {
     titulo: 'Criar usuário',
     botao: 'Criar usuário',
     corpo: html`
-      <label>Nome<input name="nome" maxlength="120" required data-falta="Informe o nome."></label>
+      <label>Nome<input name="nome" autocapitalize="words" maxlength="120" required data-falta="Informe o nome."></label>
       <label>E-mail<input name="email" type="email" required data-falta="Informe um e-mail válido."></label>
       ${camposAcesso({ papel: 'membro', areas: [] })}`,
     aoAbrir: ligarPerfil,
@@ -82,7 +82,7 @@ function editar(u, eu, recarregar) {
     titulo: 'Editar usuário',
     botao: 'Salvar alterações',
     corpo: html`
-      <label>Nome<input name="nome" maxlength="120" required value="${u.nome}" data-falta="Informe o nome."></label>
+      <label>Nome<input name="nome" autocapitalize="words" maxlength="120" required value="${u.nome}" data-falta="Informe o nome."></label>
       <p class="dica">${u.email}</p>
       ${souEu
         ? html`<p>Esta é a sua conta.</p>`

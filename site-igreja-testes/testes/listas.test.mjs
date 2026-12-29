@@ -119,6 +119,32 @@ passo('Aniversariantes: a semana, o ano e as datas que não existem', async () =
   assert.deepEqual(await textos(p, '.meses li'), [`19 Rui ${marca}`]);
 });
 
+passo('Aniversariantes: o ano inteiro no computador e um grupo por mês no celular', async () => {
+  await ir(p, 'aniversariantes');
+  assert.equal(await quantos(p, '.meses section'), 12, 'o quadro fica cheio mesmo com poucos nomes');
+  // Um mês só ocupa a largura toda, sem deixar um lado da tela vazio.
+  await p.fill('[type=search]', `rui ${marca}`);
+  const largura = (seletor) => p.locator(seletor).evaluateAll((x) => x.map((y) => Math.round(y.getBoundingClientRect().width)));
+  assert.deepEqual(await largura('.meses section'), await largura('.capa-titulo'));
+
+  const q = await entrar(admin, { tamanho: CELULAR, hasTouch: true, isMobile: true, agora: '2033-03-15T12:00:00Z' });
+  await ir(q, 'aniversariantes');
+  const abertos = () => q.locator('.recolhido[open]').evaluateAll((g) => g.map((x) => x.dataset.grupo));
+  assert.deepEqual(await abertos(), [await q.getAttribute('.recolhido', 'data-grupo')], 'só o primeiro mês começa aberto');
+  await q.tap('[data-grupo="Julho"] summary');
+  await q.tap(`[aria-label="Editar Rui ${marca}"]`);
+  await q.waitForSelector('dialog[open]');
+  await q.fill('[name=grupo]', 'Coral');
+  await salvar(q);
+  assert.deepEqual(await meus(q, '[data-grupo="Julho"][open] li'), [`19 Rui ${marca} Coral`], 'o mês continua aberto depois de salvar');
+  // Na busca, quem foi achado vem logo abaixo do campo, com o mês já aberto.
+  await q.fill('[type=search]', `ana ${marca}`);
+  assert.equal(await quantos(q, '[data-semana]:visible'), 0);
+  assert.equal((await meus(q, '.recolhido[open] li')).length, 1);
+  await q.fill('[type=search]', '');
+  assert.equal(await quantos(q, '[data-semana]:visible'), 1);
+});
+
 passo('Visitantes: juntos por dia, com busca sem acento', async () => {
   await ir(p, 'visitantes');
   await incluir({ nome: `Família Oliveira ${marca}`, origem: 'São João', data: dia(-7) });

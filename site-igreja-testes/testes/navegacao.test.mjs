@@ -110,17 +110,37 @@ const janelas = () => [
   [`evento/${culto.id}`, '[data-momento=""]'], [`evento/${culto.id}`, '[data-escala=""]'], [`evento/${culto.id}`, '[data-editar]'], [`evento/${culto.id}`, '[data-apagar]'],
 ];
 
+// Palavras partidas no meio e textos maiores que o botão. E-mails, endereços e pastas podem partir.
+const apertados = () => {
+  const tela = document.querySelector('dialog[open]') ?? document.body;
+  const achados = [...tela.querySelectorAll('.botao, nav > a, .menu-botao')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.innerText);
+  const textos = document.createTreeWalker(tela, NodeFilter.SHOW_TEXT);
+  for (let no = textos.nextNode(); no; no = textos.nextNode()) {
+    if (!no.parentElement.checkVisibility()) continue;
+    for (const { 0: palavra, index } of no.data.matchAll(/[^\s-]{3,}/g)) {
+      if (/[@/\\_]/.test(palavra)) continue;
+      const trecho = document.createRange();
+      trecho.setStart(no, index);
+      trecho.setEnd(no, index + palavra.length);
+      if (new Set([...trecho.getClientRects()].map((r) => Math.round(r.top))).size > 1) achados.push(palavra);
+    }
+  }
+  return achados;
+};
+
 async function conferir(p, onde) {
   const sobra = await rolagemLateral(p);
   assert.ok(sobra <= 0, `${onde}: a página rola ${sobra}px para o lado`);
+  assert.deepEqual(await p.evaluate(apertados), [], `${onde}: textos sem espaço`);
   const achados = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] }))
     .violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`));
   assert.deepEqual(achados, [], onde);
 }
 
-const TAMANHOS = { 'celular pequeno': { width: 360, height: 740 }, celular: CELULAR, tablet: { width: 820, height: 1180 }, computador: COMPUTADOR };
-// Junta as falhas dos quatro tamanhos, que rodam ao mesmo tempo.
-passo('Todas as telas e janelas cabem e são legíveis em quatro tamanhos', () => Promise.all(Object.entries(TAMANHOS).map(async ([nome, tamanho]) => {
+// Com a letra do aparelho aumentada, a tela do celular fica com menos espaço.
+const TAMANHOS = { 'celular com letra grande': { width: 320, height: 640 }, 'celular pequeno': { width: 360, height: 740 }, celular: CELULAR, tablet: { width: 820, height: 1180 }, computador: COMPUTADOR };
+// Junta as falhas dos cinco tamanhos, que rodam ao mesmo tempo.
+passo('Todas as telas e janelas cabem e são legíveis em cinco tamanhos', () => Promise.all(Object.entries(TAMANHOS).map(async ([nome, tamanho]) => {
   const comAxe = { tamanho, bypassCSP: true }; // o verificador entra na página, o que a proteção do site impediria
   const entrada = await abrir(comAxe);
   await entrada.evaluate(axe);

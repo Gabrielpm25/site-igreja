@@ -121,7 +121,10 @@ passo('Datas de outro ano mostram o ano', async () => {
 
 passo('No próprio sábado, o botão de sábado leva ao seguinte', async () => {
   const q = await entrar(eu, { agora: '2033-12-17T12:00:00Z', tamanho: CELULAR });
-  assert.deepEqual((await textos(q, '.escolha .botao')).slice(0, 2), ['Hoje', 'Sábado, 24/12']);
+  // No celular, os seis botões cabem em duas linhas iguais e deixam mais espaço para a programação.
+  assert.deepEqual(await textos(q, '.escolha .botao'), ['Hoje', 'Sáb, 24/12', '7 dias', '15 dias', '30 dias', 'Datas']);
+  const lados = await q.locator('.escolha .botao').evaluateAll((b) => b.map((x) => x.getBoundingClientRect()).map((r) => [r.top, Math.round(r.width)]));
+  assert.deepEqual([0, 1].map((i) => new Set(lados.map((l) => l[i])).size), [2, 1], 'duas linhas, uma largura só');
   assert.equal(await rolagemLateral(q), 0);
   await q.click('[data-periodo=sabado]');
   await q.waitForSelector('.resposta:text("Você não está na escala")');

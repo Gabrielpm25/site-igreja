@@ -21,12 +21,14 @@ async function incluir(campos, desmarcar) {
   await abrirJanela(p, '[data-incluir]');
   for (const [campo, valor] of Object.entries(campos)) {
     if (campo === 'mes') await p.selectOption('dialog [name=mes]', valor);
+    else if (campo === 'dia') await p.check(`dialog [name=dia][value="${valor}"]`);
     else await p.fill(`dialog [name=${campo}]`, valor);
   }
   if (desmarcar) await p.uncheck(`dialog [name=${desmarcar}]`);
   await salvar(p);
 }
-const diaMes = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+// O ano só aparece quando não é o atual.
+const diaMes = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}${iso.slice(0, 4) === dia(0).slice(0, 4) ? '' : `/${iso.slice(0, 4)}`}`;
 const meus = async (q, seletor) => (await textos(q, seletor)).filter((t) => t.includes(marca));
 
 passo('Anúncios: cada um no grupo certo', async () => {
@@ -68,9 +70,9 @@ passo('Anúncios: data invertida, edição e exclusão', async () => {
 passo('Aniversariantes: a semana, o ano e as datas que não existem', async () => {
   await ir(p, 'aniversariantes');
   const [, mes, d] = dia(2).split('-').map(Number);
-  await incluir({ nome: `Ana ${marca}`, dia: String(d), mes: String(mes), grupo: 'Jovens' });
-  await incluir({ nome: `Rui ${marca}`, dia: '18', mes: '7' });
-  await incluir({ nome: `Lia ${marca}`, dia: String(d), mes: String(mes) }, 'mostrar');
+  await incluir({ nome: `Ana ${marca}`, mes: String(mes), dia: String(d), grupo: 'Jovens' });
+  await incluir({ nome: `Rui ${marca}`, mes: '7', dia: '18' });
+  await incluir({ nome: `Lia ${marca}`, mes: String(mes), dia: String(d) }, 'mostrar');
   assert.deepEqual(await meus(p, '.festa .aniversario'), [`Ana ${marca} Jovens`]);
   await p.fill('[type=search]', marca);
   assert.deepEqual(await textos(p, '.meses li'), [
@@ -78,16 +80,43 @@ passo('Aniversariantes: a semana, o ano e as datas que não existem', async () =
   await p.fill('[type=search]', `${marca} zzz`);
   assert.equal(await texto(p, '[data-meses]'), 'Ninguém encontrado');
 
+  const campo = () => texto(p, 'dialog summary');
+  const fechado = () => p.waitForSelector('dialog details:not([open])');
   await abrirJanela(p, '[data-incluir]');
+  assert.equal(await campo(), 'Toque no dia');
   await p.fill('[name=nome]', 'X');
-  await p.fill('[name=dia]', '31');
-  await p.selectOption('[name=mes]', '4');
   await confirmar(p);
-  assert.equal(await texto(p, 'dialog .erro'), 'Abril não tem dia 31.');
-  await p.fill('[name=dia]', '');
+  assert.equal(await texto(p, 'dialog .erro'), 'Escolha o dia do aniversário.');
+  await p.selectOption('[name=mes]', '3');
+  await p.click('dialog .dia:has-text("31")');
+  await fechado();
+  assert.equal(await campo(), '31 de março');
+  await p.click('dialog summary');
+  await p.click('[data-passo="1"]');
+  assert.equal(await campo(), 'Toque no dia', 'abril não tem dia 31');
+  assert.equal(await p.locator('dialog .dia:visible').count(), 30);
+  await p.click('dialog summary');
   await confirmar(p);
-  assert.equal(await texto(p, 'dialog .erro'), 'Informe um dia de 1 a 31.');
+  await p.waitForSelector('dialog details[open]'); // reabre para a pessoa ver o que falta
+  for (let i = 0; i < 4; i++) await p.click('[data-passo="-1"]');
+  assert.equal(await p.inputValue('[name=mes]'), '12', 'antes de janeiro vem dezembro');
+  await p.focus('[name=dia]');
+  await p.keyboard.press('Space');
+  await p.keyboard.press('ArrowRight');
+  assert.equal(await campo(), '2 de dezembro');
+  assert.equal(await quantos(p, 'dialog details[open]'), 1, 'as setas do teclado marcam sem fechar');
   await p.click('[data-fechar]');
+
+  await p.fill('[type=search]', marca);
+  await abrirJanela(p, `[aria-label="Editar Rui ${marca}"]`);
+  assert.equal(await quantos(p, 'dialog details[open]'), 0);
+  assert.equal(await campo(), '18 de julho');
+  await p.click('dialog summary');
+  await p.click('dialog .dia:has-text("19")');
+  await fechado();
+  await salvar(p);
+  await p.fill('[type=search]', `rui ${marca}`);
+  assert.deepEqual(await textos(p, '.meses li'), [`19 Rui ${marca}`]);
 });
 
 passo('Visitantes: juntos por dia, com busca sem acento', async () => {
@@ -105,6 +134,34 @@ passo('Visitantes: juntos por dia, com busca sem acento', async () => {
   assert.equal((await meus(p, '.lista li')).length, 1);
 });
 
+passo('Visitantes: um grupo por ano, com o ano à vista', async () => {
+  const ano = Number(dia(0).slice(0, 4));
+  await gravou(servidor.from('visitantes').insert({ nome: `Antiga ${marca}`, data: `${ano - 1}-03-08` }));
+  await ir(p, 'visitantes');
+  const grupo = (a) => `.recolhido[data-grupo="${a}"]`;
+  const abertos = async () => (await p.locator('.recolhido[open]').evaluateAll((g) => g.map((x) => x.dataset.grupo)));
+  assert.ok(!(await abertos()).includes(String(ano - 1)), 'o ano que passou começa fechado');
+  assert.ok((await abertos()).includes(String(ano)));
+
+  // Quem salva em outro ano encontra o registro na lista, já com o ano.
+  await incluir({ nome: `Futura ${marca}`, data: `${ano + 2}-01-15` });
+  assert.match(await texto(p, `${grupo(ano + 2)} .jornada:has-text("${marca}")`), new RegExp(`15 jan ${ano + 2} Futura ${marca}$`));
+
+  // O que a pessoa abre continua aberto depois de editar.
+  await p.click(`${grupo(ano - 1)} summary`);
+  await abrirJanela(p, `[aria-label="Editar Antiga ${marca}"]`);
+  await p.fill('[name=origem]', 'Bairro Novo');
+  await salvar(p);
+  assert.match(await texto(p, `${grupo(ano - 1)} .jornada:has-text("${marca}")`), new RegExp(`8 mar ${ano - 1} Antiga ${marca} Bairro Novo$`));
+  await p.click(`${grupo(ano - 1)} summary`);
+
+  // A busca abre os anos que têm alguém com esse nome e, sem ela, tudo volta a ser como estava.
+  await p.fill('[type=search]', `antiga ${marca}`);
+  assert.deepEqual(await abertos(), [String(ano - 1)]);
+  await p.fill('[type=search]', '');
+  assert.ok(!(await abertos()).includes(String(ano - 1)));
+});
+
 passo('O início mostra os anúncios e aniversários do período', async () => {
   await ir(p, 'inicio');
   assert.deepEqual(await meus(p, '.aniversario'), [`Ana ${marca} Aniversário`]);
@@ -120,7 +177,8 @@ passo('Quem edita só visitantes vê o resto sem botões', async () => {
   assert.equal(await quantos(q, '[data-incluir], [data-item]'), 0);
   await ir(q, 'visitantes');
   assert.equal(await quantos(q, '[data-incluir]'), 1);
-  assert.equal((await meus(q, 'li:has([data-item])')).length, 2);
+  await q.fill('[type=search]', marca);
+  assert.equal((await meus(q, 'li:has([data-item])')).length, 4);
 });
 
 test('Nenhum erro no navegador', () => assert.deepEqual(erros, []));

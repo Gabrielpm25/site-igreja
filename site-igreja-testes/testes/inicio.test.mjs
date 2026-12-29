@@ -109,6 +109,16 @@ passo('Abre um culto e volta para o mesmo período', async () => {
   assert.equal(await titulo(), 'Programação de 10 a 17 de dezembro');
 });
 
+passo('Datas de outro ano mostram o ano', async () => {
+  await abrirJanela(p, '[data-calendario]');
+  await tocar('12-28');
+  await p.click('[data-passo="1"]');
+  await p.click(`.calendario [data-dia="${ANO + 1}-01-03"]`);
+  await p.click('dialog .acoes .botao:not(.simples)');
+  await pronto();
+  assert.equal(await titulo(), `Programação de 28 de dezembro a 3 de janeiro de ${ANO + 1}`);
+});
+
 passo('No próprio sábado, o botão de sábado leva ao seguinte', async () => {
   const q = await entrar(eu, { agora: '2033-12-17T12:00:00Z', tamanho: CELULAR });
   assert.deepEqual((await textos(q, '.escolha .botao')).slice(0, 2), ['Hoje', 'Sábado, 24/12']);

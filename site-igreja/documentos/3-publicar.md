@@ -18,7 +18,7 @@ Antes de começar, o banco precisa existir: veja [como o banco vai ser criado](2
 
    | Campo | Valor |
    | --- | --- |
-   | Nome do projeto | `asdmr-vitoria` |
+   | Nome do projeto | `vitoria` |
    | Branch | `main` |
    | Root directory | `site-igreja` |
    | Build command | em branco |
@@ -26,7 +26,7 @@ Antes de começar, o banco precisa existir: veja [como o banco vai ser criado](2
 
 5. **Chave secreta:** no projeto criado, abra Settings > Variables and Secrets > Add. O tipo é Secret, o
    nome é `SUPABASE_SECRET_KEY` e o valor é a chave que começa com `sb_secret_`. Clique em Deploy.
-6. **Primeira entrada:** abra o endereço que termina em `workers.dev` e entre com o administrador criado
+6. **Primeira entrada:** abra `vitoria.asdmr.workers.dev` e entre com o administrador criado
    no banco.
 
 ## Depois de entrar
@@ -52,7 +52,7 @@ Antes de começar, o banco precisa existir: veja [como o banco vai ser criado](2
 1. Se o `banco.sql` mudou, cole-o primeiro no Supabase.
 2. Envie a versão nova ao GitHub. O Cloudflare publica sozinho. Neste computador, o `Enviar ao
    GitHub.cmd` abre a página de envio e a pasta com os arquivos para arrastar.
-3. Se algo der errado, volte à versão anterior: no Cloudflare, em Workers & Pages > `asdmr-vitoria` >
+3. Se algo der errado, volte à versão anterior: no Cloudflare, em Workers & Pages > `vitoria` >
    Deployments, abra o menu da versão antiga e escolha Rollback. Os dados não mudam, porque ficam no
    Supabase.
 

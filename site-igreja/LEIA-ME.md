@@ -3,7 +3,8 @@
 Agenda, escalas, liturgia, anúncios, aniversariantes e visitantes em um só lugar, com login e
 permissões para cada pessoa e os hinos do culto prontos no Holyrics.
 
-Para abrir neste computador, dê dois cliques em `Abrir o site.cmd`.
+O site está no ar em [vitoria.asdmr.workers.dev](https://vitoria.asdmr.workers.dev).
+Para abrir a versão deste computador, dê dois cliques em `Abrir o site.cmd`.
 
 ## Documentos
 

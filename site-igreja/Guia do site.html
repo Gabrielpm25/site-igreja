@@ -96,7 +96,7 @@ th:last-child,td:last-child{padding-right:0}
 <li data-parte="3-publicar"><a href="#3-publicar">Como o site vai ser publicado</a>
 <ul><li><a href="#3-pela-primeira-vez">Pela primeira vez</a></li><li><a href="#3-depois-de-entrar">Depois de entrar</a></li><li><a href="#3-conferir-antes-de-avisar-a-equipe">Conferir antes de avisar a equipe</a></li><li><a href="#3-publicar-uma-mudança">Publicar uma mudança</a></li><li><a href="#3-publicar-sem-o-github">Publicar sem o GitHub</a></li><li><a href="#3-limites-do-plano-grátis">Limites do plano grátis</a></li></ul></li>
 <li data-parte="4-o-que-falta"><a href="#4-o-que-falta">O que falta fazer</a>
-<ul><li><a href="#4-1-agora-neste-computador">1. Agora, neste computador</a></li><li><a href="#4-2-publicar">2. Publicar</a></li><li><a href="#4-3-começar-a-usar-com-a-equipe">3. Começar a usar com a equipe</a></li><li><a href="#4-4-depois">4. Depois</a></li><li><a href="#4-decisões-em-aberto">Decisões em aberto</a></li><li><a href="#4-o-que-só-foi-testado-em-simulação">O que só foi testado em simulação</a></li></ul></li>
+<ul><li><a href="#4-1-agora-neste-computador">1. Agora, neste computador</a></li><li><a href="#4-2-terminar-a-parte-da-internet">2. Terminar a parte da internet</a></li><li><a href="#4-3-começar-a-usar-com-a-equipe">3. Começar a usar com a equipe</a></li><li><a href="#4-4-depois">4. Depois</a></li><li><a href="#4-decisões-em-aberto">Decisões em aberto</a></li><li><a href="#4-o-que-só-foi-testado-em-simulação">O que só foi testado em simulação</a></li></ul></li>
 </ol>
 </nav>
 <main>
@@ -296,8 +296,9 @@ vermelho.</p>
 <section id="2-criar-o-banco">
 <div class="capa"><h1>Como o banco vai ser criado</h1></div>
 <div class="corpo">
-<p>O banco da internet ainda não existe. Ele nasce de um arquivo só, o
-<a href="supabase/banco.sql"><code>supabase/banco.sql</code></a>, colado uma vez no Supabase. O banco deste computador
+<p>O banco da internet foi criado em 29/12/2026. Ele nasceu de um arquivo só, o
+<a href="supabase/banco.sql"><code>supabase/banco.sql</code></a>, colado uma vez no Supabase. Os passos ficam aqui para
+consulta. O banco deste computador
 saiu do mesmo arquivo, então os dois são iguais.</p>
 <h2 id="2-passo-a-passo">Passo a passo</h2>
 <ol>
@@ -460,8 +461,9 @@ update public.perfis set trocar_senha = true where id in (select id from pessoa)
 <div class="capa"><h1>Como o site vai ser publicado</h1></div>
 <div class="corpo">
 <p>O site vai para o Cloudflare, a partir do repositório privado <code>site-igreja</code>, no GitHub. Depois da
-primeira vez, cada versão enviada ao GitHub entra no ar sozinha. Nada foi publicado ainda.</p>
-<p>Antes de começar, o banco precisa existir: veja <a href="#2-criar-o-banco">como o banco vai ser criado</a>.</p>
+primeira vez, cada versão enviada ao GitHub entra no ar sozinha. O site está no ar desde
+29/12/2026, em <a href="https://vitoria.asdmr.workers.dev" target="_blank" rel="noopener">vitoria.asdmr.workers.dev</a>.</p>
+<p>Para publicar do zero, o banco precisa existir: veja <a href="#2-criar-o-banco">como o banco vai ser criado</a>.</p>
 <h2 id="3-pela-primeira-vez">Pela primeira vez</h2>
 <ol>
 <li><p><strong>Dados públicos:</strong> no arquivo <code>wrangler.jsonc</code> desta pasta, preencha <code>SUPABASE_URL</code> com o endereço
@@ -505,7 +507,8 @@ marque só o <code>site-igreja</code>.</p>
 </tbody></table></div>
 </li>
 <li><p><strong>Chave secreta:</strong> no projeto criado, abra Settings &gt; Variables and Secrets &gt; Add. O tipo é Secret, o
-nome é <code>SUPABASE_SECRET_KEY</code> e o valor é a chave que começa com <code>sb_secret_</code>. Clique em Deploy.</p>
+nome é <code>SUPABASE_SECRET_KEY</code> e o valor é a chave que começa com <code>sb_secret_</code>. No Supabase, mostre a chave inteira e use o botão
+de copiar. Clique em Deploy.</p>
 </li>
 <li><p><strong>Primeira entrada:</strong> abra <code>vitoria.asdmr.workers.dev</code> e entre com o administrador criado
 no banco.</p>
@@ -574,8 +577,8 @@ npx wrangler secret put SUPABASE_SECRET_KEY
 <section id="4-o-que-falta">
 <div class="capa"><h1>O que falta fazer</h1></div>
 <div class="corpo">
-<p>O site está pronto e passou nos testes, na versão deste computador e em uma cópia simulada da
-internet. Falta testar com o Holyrics da igreja, escolher as contas e publicar.</p>
+<p>O site está no ar em <a href="https://vitoria.asdmr.workers.dev" target="_blank" rel="noopener">vitoria.asdmr.workers.dev</a>. Falta criar os
+usuários, trazer os dados, ligar o backup e testar com o Holyrics da igreja.</p>
 <p>Situação em 29/12/2026:</p>
 <div class="tabela"><table>
 <thead>
@@ -612,13 +615,18 @@ internet. Falta testar com o Holyrics da igreja, escolher as contas e publicar.<
 </tr>
 <tr>
 <td>Banco na internet</td>
-<td><span class="estado alerta">Falta criar</span></td>
-<td>O arquivo está pronto. Falta escolher a conta</td>
+<td><span class="estado certo">Pronto</span></td>
+<td>No Supabase, no plano grátis</td>
 </tr>
 <tr>
 <td>Site na internet</td>
-<td><span class="estado alerta">Falta publicar</span></td>
-<td>A configuração está pronta. Falta escolher a conta</td>
+<td><span class="estado certo">Pronto</span></td>
+<td>No Cloudflare, no plano grátis</td>
+</tr>
+<tr>
+<td>Backup da internet</td>
+<td><span class="estado alerta">Falta ligar</span></td>
+<td>Sem ele, não há cópia dos dados da internet</td>
 </tr>
 <tr>
 <td>Dados da planilha no site</td>
@@ -660,7 +668,7 @@ internet. Falta testar com o Holyrics da igreja, escolher as contas e publicar.<
 <td>quem programa</td>
 </tr>
 </tbody></table></div>
-<h2 id="4-2-publicar">2. Publicar</h2>
+<h2 id="4-2-terminar-a-parte-da-internet">2. Terminar a parte da internet</h2>
 <div class="tabela"><table>
 <thead>
 <tr>
@@ -669,18 +677,6 @@ internet. Falta testar com o Holyrics da igreja, escolher as contas e publicar.<
 </tr>
 </thead>
 <tbody><tr>
-<td>Escolher a conta do Supabase e a do Cloudflare</td>
-<td>administrador</td>
-</tr>
-<tr>
-<td><a href="#2-criar-o-banco">Criar o banco</a></td>
-<td>quem programa, com o administrador entrando nas contas</td>
-</tr>
-<tr>
-<td><a href="#3-publicar">Publicar o site</a></td>
-<td>quem programa, com o administrador entrando nas contas</td>
-</tr>
-<tr>
 <td>Criar os usuários e restaurar o backup deste computador</td>
 <td>administrador</td>
 </tr>
@@ -733,7 +729,7 @@ a versão nova.</li>
 </thead>
 <tbody><tr>
 <td>Conta do Supabase e do Cloudflare</td>
-<td>Uma conta da igreja, para não depender de uma pessoa só</td>
+<td>Hoje são as do administrador. O melhor é a igreja ter acesso, para não depender de uma pessoa só</td>
 </tr>
 <tr>
 <td>Onde guardar o backup da internet</td>
@@ -753,7 +749,7 @@ a versão nova.</li>
 verdade:</p>
 <ul>
 <li>o Holyrics da igreja;</li>
-<li>as contas do Supabase, do Cloudflare e do Google Drive;</li>
+<li>o backup no Google Drive;</li>
 <li>o site em um celular;</li>
 <li>no Windows, o botão &quot;Abrir a pasta&quot; e o <code>Esqueci a senha.cmd</code>.</li>
 </ul>

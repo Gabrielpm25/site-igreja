@@ -1,7 +1,8 @@
 # Como o banco vai ser criado
 
-O banco da internet ainda não existe. Ele nasce de um arquivo só, o
-[`supabase/banco.sql`](../supabase/banco.sql), colado uma vez no Supabase. O banco deste computador
+O banco da internet foi criado em 29/12/2026. Ele nasceu de um arquivo só, o
+[`supabase/banco.sql`](../supabase/banco.sql), colado uma vez no Supabase. Os passos ficam aqui para
+consulta. O banco deste computador
 saiu do mesmo arquivo, então os dois são iguais.
 
 ## Passo a passo

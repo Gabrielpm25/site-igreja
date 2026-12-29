@@ -1,7 +1,7 @@
 # O que falta fazer
 
-O site está pronto e passou nos testes, na versão deste computador e em uma cópia simulada da
-internet. Falta testar com o Holyrics da igreja, escolher as contas e publicar.
+O site está no ar em [vitoria.asdmr.workers.dev](https://vitoria.asdmr.workers.dev). Falta criar os
+usuários, trazer os dados, ligar o backup e testar com o Holyrics da igreja.
 
 Situação em 29/12/2026:
 
@@ -12,8 +12,9 @@ Situação em 29/12/2026:
 | Anúncios, aniversariantes e visitantes | Pronto | |
 | Histórico, backup e restauração | Pronto | |
 | Hinos no Holyrics | Falta testar | O programa está pronto. Falta usar com o Holyrics da igreja |
-| Banco na internet | Falta criar | O arquivo está pronto. Falta escolher a conta |
-| Site na internet | Falta publicar | A configuração está pronta. Falta escolher a conta |
+| Banco na internet | Pronto | No Supabase, no plano grátis |
+| Site na internet | Pronto | No Cloudflare, no plano grátis |
+| Backup da internet | Falta ligar | Sem ele, não há cópia dos dados da internet |
 | Dados da planilha no site | Falta passar | |
 | Anúncios, aniversariantes e visitantes no telão | Falta fazer | Hoje vão pela planilha |
 
@@ -27,13 +28,10 @@ Situação em 29/12/2026:
 | Anotar o que ainda precisa mudar nas telas | administrador |
 | Fazer os ajustes e enviar a versão ao GitHub | quem programa |
 
-## 2. Publicar
+## 2. Terminar a parte da internet
 
 | O que fazer | Quem |
 | --- | --- |
-| Escolher a conta do Supabase e a do Cloudflare | administrador |
-| [Criar o banco](2-criar-o-banco.md) | quem programa, com o administrador entrando nas contas |
-| [Publicar o site](3-publicar.md) | quem programa, com o administrador entrando nas contas |
 | Criar os usuários e restaurar o backup deste computador | administrador |
 | Ligar o backup no Google Drive | administrador |
 | Baixar o Preparar culto no computador do Holyrics e testar | administrador |
@@ -59,7 +57,7 @@ Situação em 29/12/2026:
 
 | Decisão | Sugestão |
 | --- | --- |
-| Conta do Supabase e do Cloudflare | Uma conta da igreja, para não depender de uma pessoa só |
+| Conta do Supabase e do Cloudflare | Hoje são as do administrador. O melhor é a igreja ter acesso, para não depender de uma pessoa só |
 | Onde guardar o backup da internet | No Google Drive da igreja, porque funciona sozinho |
 | Quem serão os administradores | Duas pessoas, para uma ajudar a outra quando esquecer a senha |
 | Quem vê o contato dos visitantes | Hoje, toda a equipe. Dá para limitar antes de publicar |
@@ -70,6 +68,6 @@ Estes pontos passaram nos testes com programas simulados. Vale conferir cada um 
 verdade:
 
 - o Holyrics da igreja;
-- as contas do Supabase, do Cloudflare e do Google Drive;
+- o backup no Google Drive;
 - o site em um celular;
 - no Windows, o botão "Abrir a pasta" e o `Esqueci a senha.cmd`.

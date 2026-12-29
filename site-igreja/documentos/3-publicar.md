@@ -1,9 +1,10 @@
 # Como o site vai ser publicado
 
 O site vai para o Cloudflare, a partir do repositório privado `site-igreja`, no GitHub. Depois da
-primeira vez, cada versão enviada ao GitHub entra no ar sozinha. Nada foi publicado ainda.
+primeira vez, cada versão enviada ao GitHub entra no ar sozinha. O site está no ar desde
+29/12/2026, em [vitoria.asdmr.workers.dev](https://vitoria.asdmr.workers.dev).
 
-Antes de começar, o banco precisa existir: veja [como o banco vai ser criado](2-criar-o-banco.md).
+Para publicar do zero, o banco precisa existir: veja [como o banco vai ser criado](2-criar-o-banco.md).
 
 ## Pela primeira vez
 
@@ -25,7 +26,8 @@ Antes de começar, o banco precisa existir: veja [como o banco vai ser criado](2
    | Deploy command | `npx wrangler deploy` |
 
 5. **Chave secreta:** no projeto criado, abra Settings > Variables and Secrets > Add. O tipo é Secret, o
-   nome é `SUPABASE_SECRET_KEY` e o valor é a chave que começa com `sb_secret_`. Clique em Deploy.
+   nome é `SUPABASE_SECRET_KEY` e o valor é a chave que começa com `sb_secret_`. No Supabase, mostre a chave inteira e use o botão
+   de copiar. Clique em Deploy.
 6. **Primeira entrada:** abra `vitoria.asdmr.workers.dev` e entre com o administrador criado
    no banco.
 

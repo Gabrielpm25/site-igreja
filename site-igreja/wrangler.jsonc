@@ -10,8 +10,8 @@
   },
   // Dados públicos do projeto no Supabase. A chave secreta NÃO entra aqui: veja documentos/3-publicar.md.
   "vars": {
-    "SUPABASE_URL": "",
-    "SUPABASE_PUBLISHABLE_KEY": ""
+    "SUPABASE_URL": "https://umjfiohcyiotgnusqshq.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_qNTj9jOKr1G2o1gs9eEplA_c65Z9lhK"
   },
   // Todo dia às 9h no horário UTC (6h em Brasília).
   "triggers": { "crons": ["0 9 * * *"] },

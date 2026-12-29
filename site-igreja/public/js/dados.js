@@ -1,0 +1,105 @@
+// Conversa com o Supabase e com o servidor do site.
+
+// O banco já aceita a área "midia", que entra aqui na fase 2, com o Holyrics.
+export const AREAS = [
+  { id: 'agenda', nome: 'Agenda' },
+  { id: 'escalas', nome: 'Escalas' },
+  { id: 'liturgia', nome: 'Liturgia' },
+  { id: 'anuncios', nome: 'Anúncios' },
+  { id: 'aniversariantes', nome: 'Aniversariantes' },
+  { id: 'visitantes', nome: 'Visitantes' },
+];
+
+export const podeEditar = (perfil, area) => perfil.papel === 'admin' || perfil.areas.includes(area);
+
+let banco;
+
+// Devolve se este é o site local e, nele, se ainda falta criar o primeiro usuário.
+export async function conectar(aoSair) {
+  const { url, chave, local, primeiro } = await servidor('GET', '/api/config');
+  banco = window.supabase.createClient(url, chave, { db: { timeout: 20000 } });
+  banco.auth.onAuthStateChange((evento) => {
+    if (evento === 'SIGNED_OUT') aoSair();
+  });
+  return { local, primeiro };
+}
+
+const SEM_INTERNET = 'Sem conexão. Confira a internet e tente de novo.';
+
+// Lança o erro em português em vez de devolvê-lo junto com os dados.
+export async function consultar(montar, falha = 'Não foi possível carregar os dados. Tente de novo.') {
+  // Sem isto, o aviso só viria depois de o Supabase repetir o pedido algumas vezes.
+  if (!navigator.onLine) throw new Error(SEM_INTERNET);
+  const { data, error } = await montar(banco);
+  if (!error) return data;
+  if (error.code === '42501') throw new Error('Você não tem permissão para fazer isso.');
+  // Só as tags não podem ter nome repetido.
+  if (error.code === '23505') throw new Error('Já existe uma tag com este nome.');
+  if (/fetch|network/i.test(error.message)) throw new Error(SEM_INTERNET);
+  console.error(error);
+  throw new Error(falha);
+}
+
+// O Supabase entrega no máximo 1000 linhas por vez; aqui busca todas.
+export async function consultarTudo(montar) {
+  const linhas = [];
+  for (;;) {
+    const parte = await consultar((b) => montar(b).range(linhas.length, linhas.length + 999));
+    linhas.push(...parte);
+    if (parte.length < 1000) return linhas;
+  }
+}
+
+// Alterações e exclusões sem permissão, ou de um item que já não existe, voltam
+// vazias do banco em vez de darem erro.
+export async function gravar(montar) {
+  const linhas = await consultar((b) => montar(b).select('id'), 'A mudança não foi salva. Tente de novo.');
+  if (!linhas.length) throw new Error('Nada foi salvo. O item não existe mais ou você não pode editar esta área.');
+  return linhas;
+}
+
+export async function servidor(metodo, caminho, corpo) {
+  const headers = {};
+  if (banco) {
+    const { data } = await banco.auth.getSession();
+    if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+  }
+  if (corpo) headers['Content-Type'] = 'application/json';
+  let resposta;
+  try {
+    resposta = await fetch(caminho, { method: metodo, headers, body: corpo && JSON.stringify(corpo) });
+  } catch {
+    throw new Error(SEM_INTERNET);
+  }
+  const dados = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(dados.erro || 'O servidor não respondeu. Tente de novo.');
+  return dados;
+}
+
+export async function entrar(email, senha) {
+  const { error } = await banco.auth.signInWithPassword({ email, password: senha });
+  if (!error) return;
+  if (error.code === 'invalid_credentials') throw new Error('E-mail ou senha não conferem.');
+  if (error.status === 429) throw new Error('Muitas tentativas. Espere alguns minutos.');
+  throw new Error('Não foi possível entrar. Confira a internet e tente de novo.');
+}
+
+export async function criarPrimeiroAcesso({ nome, email, senha }) {
+  await servidor('POST', '/api/primeiro-acesso', { nome, email, senha });
+  await entrar(email, senha);
+}
+
+export const sair = () => banco.auth.signOut({ scope: 'local' });
+
+// Devolve null quando ninguém entrou.
+export async function meuPerfil() {
+  const { data } = await banco.auth.getSession();
+  if (!data.session) return null;
+  return consultar((b) => b.from('perfis').select('*').eq('id', data.session.user.id).maybeSingle());
+}
+
+export async function trocarSenha(email, atual, nova) {
+  await servidor('POST', '/api/minha-senha', { atual, nova });
+  // A troca encerra as sessões abertas, então entra de novo com a senha nova.
+  await entrar(email, nova);
+}

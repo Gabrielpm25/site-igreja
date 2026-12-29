@@ -1,0 +1,93 @@
+// Peças visuais que se repetem nas telas.
+import { html, paraData, hoje, dataLonga, horaCurta, semAcento } from './base.js';
+import { icone } from './icones.js';
+
+export const classeCor = (tag) => `cor-${tag?.cor ?? 'nenhuma'}`;
+
+// Faixa colorida no alto de cada tela. `dados` são as linhas logo abaixo do
+// título, e `cor` é o nome da cor de uma tag.
+export const capa = ({ titulo, desenho, dados, acoes, antes, depois, cor = 'azul' }) => html`<header class="capa cor-${cor}">
+  ${antes}<div class="capa-titulo">${desenho && icone(desenho)}<div><h1>${titulo}</h1>${dados}</div>
+    ${acoes && html`<div class="acoes">${acoes}</div>`}</div>${depois}</header>`;
+
+export const botaoIncluir = (texto) =>
+  html`<button type="button" class="botao" data-incluir>${icone('incluir')}${texto}</button>`;
+
+export const campoBusca = (rotulo) => html`<label class="busca">${icone('buscar')}
+  <input type="search" autocomplete="off" placeholder="${rotulo}" aria-label="${rotulo}"></label>`;
+
+// `atributo` já vem escrito, como em html`data-item="${id}"`.
+export const lapis = (atributo, nome) => html`<button type="button" class="lapis" ${atributo}
+  aria-label="Editar ${nome}" title="Editar">${icone('editar')}</button>`;
+
+export const vazio = (desenho, texto) => html`<p class="vazio">${icone(desenho)}${texto}</p>`;
+
+// Grupo que fica fechado até a pessoa tocar, para não encher a tela.
+export const recolhido = (titulo, total, conteudo) => total > 0 && html`<details class="recolhido">
+  <summary>${titulo}<span>${total}</span>${icone('proximo')}</summary>${conteudo}</details>`;
+
+// A data como uma folhinha de calendário.
+export function folhinha(data) {
+  const d = paraData(data);
+  const parte = (opcao) => d.toLocaleDateString('pt-BR', opcao).replace('.', '');
+  return html`<h2 class="folhinha ${d.getDay() === 6 ? 'sabado' : ''}" aria-label="${dataLonga(data)}">
+    <span>${data === hoje() ? 'hoje' : parte({ weekday: 'short' })}</span><b>${d.getDate()}</b><span>${parte({ month: 'short' })}</span></h2>`;
+}
+export const jornada = (data, conteudo) =>
+  html`<section class="jornada">${folhinha(data)}<div>${conteudo}</div></section>`;
+
+// Um evento da agenda, com o caminho para abrir a página dele.
+export const programa = (e, conteudo) => html`<article class="programa">
+  <time>${horaCurta(e.hora)}</time><i class="${classeCor(e.tags)}"></i>
+  <div><h3><a href="#/evento/${e.id}">${e.titulo}${icone('proximo')}</a></h3>
+    ${e.local && html`<p class="local">${icone('local')}${e.local}</p>`}${conteudo}</div></article>`;
+
+// ----------------------------------------------------------------- Culto
+
+export const FUNCOES = ['Dirigente', 'Pregador', 'Ancião', 'Recepção', 'Louvor', 'Mídia', 'Som'];
+const lugar = (funcao) => {
+  const i = FUNCOES.findIndex((f) => semAcento(f) === semAcento(funcao));
+  return i < 0 ? FUNCOES.length : i;
+};
+// Primeiro quem conduz o culto, depois o apoio; funções criadas pela igreja vão no fim.
+export const naOrdem = (escalas) => [...escalas].sort((a, b) => lugar(a.funcao) - lugar(b.funcao)
+  || a.funcao.localeCompare(b.funcao, 'pt-BR') || a.responsavel.localeCompare(b.responsavel, 'pt-BR'));
+
+// O nome igual também conta: a escala pode ter sido feita antes de a pessoa ter login.
+export const souEu = (s, perfil) => (s.perfil_id ? s.perfil_id === perfil.id : semAcento(s.responsavel) === semAcento(perfil.nome));
+
+const VOCE = html`<b class="voce">Você</b>`;
+export const quem = (s, perfil) => (souEu(s, perfil) ? VOCE : s.responsavel);
+
+// Um momento da liturgia sem nome usa o de quem está na mesma função da escala, para
+// ninguém digitar duas vezes nem os dois lugares ficarem diferentes.
+export const FUNCAO_DO_MOMENTO = { recepcao: 'Recepção', pregacao: 'Pregador' };
+export const daEscala = (momento, escalas) => escalas.filter((s) => s.responsavel
+  && semAcento(s.funcao) === semAcento(FUNCAO_DO_MOMENTO[momento.tipo] ?? momento.momento));
+
+// Quem tem um momento da liturgia também participa, mesmo sem estar na escala.
+export const participo = (evento, perfil) => [...evento.escalas, ...evento.liturgia].some((s) => souEu(s, perfil));
+
+// Quem serve no culto. Duas pessoas na mesma função ficam juntas. No fim entram os
+// momentos da liturgia que são da pessoa conectada e não estão na escala.
+export function equipe({ escalas, liturgia }, perfil) {
+  const linhas = naOrdem(escalas);
+  const funcoes = [...new Set(linhas.map((s) => semAcento(s.funcao)))]
+    .map((funcao) => linhas.filter((s) => semAcento(s.funcao) === funcao));
+  const meus = new Set(liturgia.filter((l) => souEu(l, perfil) && !daEscala(l, escalas).some((s) => souEu(s, perfil)))
+    .map((l) => l.momento));
+  return (funcoes.length > 0 || meus.size > 0) && html`<dl class="equipe">
+    ${funcoes.map((pessoas) => html`<div><dt>${pessoas[0].funcao}</dt>${pessoas.map((s) => (s.responsavel
+      ? html`<dd>${quem(s, perfil)}</dd>` : html`<dd class="aberto">Em aberto</dd>`))}</div>`)}
+    ${[...meus].map((momento) => html`<div><dt>${momento}</dt><dd>${VOCE}</dd></div>`)}</dl>`;
+}
+
+const conteudoMomento = (l) => [l.hino && `Hino ${l.hino}`, l.musica].filter(Boolean).join(', ');
+
+// A ordem do culto. `acoes` recebe o momento e a posição e devolve os botões de quem edita.
+export const ordem = ({ liturgia, escalas }, perfil, acoes) => html`<ol class="ordem">${liturgia.map((l, i) => html`<li>
+  <time>${horaCurta(l.horario)}</time><span class="simbolo">${icone(l.tipo)}</span>
+  <div><strong>${l.momento}</strong>
+    ${conteudoMomento(l) && html`<span class="canto">${conteudoMomento(l)}</span>`}
+    ${(l.responsavel ? [l] : daEscala(l, escalas)).map((s) => html`<span>${quem(s, perfil)}</span>`)}
+    ${l.observacoes && html`<em>${l.observacoes}</em>`}</div>${acoes && acoes(l, i)}</li>`)}</ol>`;

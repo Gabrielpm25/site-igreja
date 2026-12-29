@@ -173,6 +173,10 @@ export async function criarDados(ids) {
     { data: sabado(-2), nome: 'Cecília e Miguel', origem: 'Bairro Boa Vista', observacoes: 'Amigos do Lucas' },
     { data: sabado(-4), nome: 'Fernanda Costa', origem: 'Bairro Centro', contato: '(27) 90000-0002' },
     { data: sabado(-5), nome: 'Família Batista', origem: 'Igreja de Colatina' },
+    // De anos anteriores, para a lista ter mais de um grupo.
+    { data: sabado(-55), nome: 'Sebastião Moreira', origem: 'Bairro Centro', observacoes: 'Pediu visita em casa' },
+    { data: sabado(-55), nome: 'Lourdes Peixoto', origem: 'Igreja de Vitória' },
+    { data: sabado(-61), nome: 'Família Duarte', origem: 'Bairro Boa Vista' },
   ], semNulos), 'visitantes');
 
   // Um pouco de uso do dia a dia, para o histórico não ter só inclusões.

@@ -29,6 +29,7 @@ const TELAS = [
   ['evento-excluir', `evento/${culto.id}`, abrirDialogo('[data-apagar]')],
   ['agenda-meses', 'agenda'], ['escalas', 'escalas'], ['escalas-mes', `escalas/${sabado(0).slice(0, 7)}`], ['liturgia', 'liturgia'], ['anuncios', 'anuncios'],
   ['anuncios-editar', 'anuncios', abrirDialogo('[data-item]')], ['aniversariantes', 'aniversariantes'],
+  ['aniversariantes-incluir', 'aniversariantes', abrirDialogo('[data-incluir]')],
   ['visitantes', 'visitantes'], ['visitantes-incluir', 'visitantes', abrirDialogo('[data-incluir]')],
   ['usuarios', 'usuarios'], ['usuarios-criar', 'usuarios', abrirDialogo('[data-criar]')], ['historico', 'historico'], ['conta', 'conta'],
 ];

@@ -6,9 +6,11 @@ que o administrador liberou.
 
 ## Onde cada parte fica
 
-É o mesmo site nos dois lugares. Hoje ele funciona em um computador; depois, na internet.
+O site da equipe está em [vitoria.asdmr.workers.dev](https://vitoria.asdmr.workers.dev). O mesmo site
+também abre neste computador, para testar mudanças. Os dados dos dois são separados: o que é
+cadastrado em um não aparece no outro.
 
-| | Neste computador, hoje | Na internet, depois |
+| | Neste computador, para testar | Na internet, para a equipe |
 | --- | --- | --- |
 | Como abre | dois cliques em `Abrir o site.cmd` | pelo endereço do site |
 | Quem usa | só quem está neste computador | toda a equipe, no celular ou no computador |
@@ -69,7 +71,8 @@ Em cada área, o administrador marca se a pessoa pode criar, editar e excluir. A
 separadas e começam desligadas.
 
 - Quem não tem nada marcado vê todas as áreas, sem mudar nada.
-- A permissão da Agenda vale também para as tags.
+- A permissão da Agenda vale também para as tags. O botão Editar tags só aparece para quem pode editar
+  na Agenda, e criar uma tag pede a permissão de criar.
 - Quem pode criar em Escalas ou em Liturgia monta a de um evento que já existe. Criar o evento pede a
   permissão de criar na Agenda.
 - Quem pode excluir na Agenda apaga junto a escala e a liturgia do evento. O site avisa antes.

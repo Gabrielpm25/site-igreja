@@ -1,4 +1,4 @@
-# Como o banco vai ser criado
+# Como o banco é criado
 
 O banco da internet foi criado em 29/12/2026. Ele nasceu de um arquivo só, o
 [`supabase/banco.sql`](../supabase/banco.sql), colado uma vez no Supabase. Os passos ficam aqui para
@@ -73,6 +73,9 @@ executado quantas vezes for preciso, sem apagar dados. Atualize primeiro o banco
 Neste computador não é preciso colar nada: o site aplica o arquivo sozinho cada vez que abre.
 
 ## Levar os dados deste computador para a internet
+
+Faça isto antes de a equipe começar a usar. Restaurar troca tudo o que está no site da internet pelo
+que está no arquivo; só os usuários ficam.
 
 1. No site da internet, crie os usuários com os mesmos e-mails. As senhas não vão no backup, e o
    e-mail igual mantém cada pessoa nas suas escalas.

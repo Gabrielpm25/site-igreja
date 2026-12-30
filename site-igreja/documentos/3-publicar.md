@@ -1,10 +1,10 @@
-# Como o site vai ser publicado
+# Como o site é publicado
 
-O site vai para o Cloudflare, a partir do repositório privado `site-igreja`, no GitHub. Depois da
+O site vai para o Cloudflare, a partir do repositório `site-igreja`, no GitHub. Depois da
 primeira vez, cada versão enviada ao GitHub entra no ar sozinha. O site está no ar desde
 29/12/2026, em [vitoria.asdmr.workers.dev](https://vitoria.asdmr.workers.dev).
 
-Para publicar do zero, o banco precisa existir: veja [como o banco vai ser criado](2-criar-o-banco.md).
+Para publicar do zero, o banco precisa existir: veja [como o banco é criado](2-criar-o-banco.md).
 
 ## Pela primeira vez
 

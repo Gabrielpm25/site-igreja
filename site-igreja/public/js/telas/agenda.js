@@ -1,6 +1,6 @@
 import { html, avisar, janela, opcoes, MESES, SEMANA, paraData, paraIso, hoje, dataLonga, horaCurta } from '../base.js';
 import { icone } from '../icones.js';
-import { consultarTudo, gravar, pode, podeAlgo } from '../dados.js';
+import { consultarTudo, gravar, pode } from '../dados.js';
 import { capa, classeCor, programa } from '../pecas.js';
 import { buscarTags } from './tags.js';
 
@@ -196,16 +196,16 @@ export async function montar(el, { perfil, parametro, recarregar }) {
   const inicio = paraIso(meses[0]);
   const fim = paraIso(new Date(meses[11].getFullYear(), meses[11].getMonth() + 1, 0));
   const cria = pode(perfil, 'agenda', 'criar');
-  const cuida = podeAlgo(perfil, 'agenda'); // das tags também
+  const edita = pode(perfil, 'agenda', 'editar'); // as tags também
   const [tags, eventos] = await Promise.all([buscarTags(), consultarTudo((b) => b.from('eventos')
     .select('id, data, hora, titulo, local, tag_id, tags(cor)').gte('data', inicio).lte('data', fim).order('data').order('hora').order('id'))]);
   const criarNoDia = (data) => criar(data, tags, () => recarregar());
   const porDia = new Map();
   for (const e of eventos) porDia.set(e.data, [...(porDia.get(e.data) ?? []), e]);
 
-  // Só as cores que aparecem no calendário; quem cuida das tags vê todas.
+  // Só as cores que aparecem no calendário; quem edita as tags vê todas.
   const usadas = new Set(eventos.map((e) => e.tag_id));
-  const legenda = [...tags.filter((t) => cuida || usadas.has(t.id)), ...(usadas.has(null) ? [{ nome: 'Sem tag' }] : [])];
+  const legenda = [...tags.filter((t) => edita || usadas.has(t.id)), ...(usadas.has(null) ? [{ nome: 'Sem tag' }] : [])];
   const anos = ano ? [ano - 1, ano, ano + 1] : [anoAtual, anoAtual + 1];
   el.innerHTML = html`${capa({
     titulo: ano ? `Agenda de ${ano}` : 'Agenda',
@@ -216,7 +216,7 @@ export async function montar(el, { perfil, parametro, recarregar }) {
       ${anos.map((a) => html`<a class="botao simples" href="#/agenda/${a}" ${a === ano ? html`aria-current="true"` : ''}>${a}</a>`)}</div>`,
   })}<div class="corpo">
     <ul class="legenda">${legenda.map((t) => html`<li><i class="${classeCor(t)}"></i>${t.nome}</li>`)}
-      ${cuida && html`<li><a href="#/tags">${pode(perfil, 'agenda', 'editar') ? 'Editar tags' : 'Ver as tags'}</a></li>`}</ul>
+      ${edita && html`<li><a class="botao simples" href="#/tags">${icone('editar')}Editar tags</a></li>`}</ul>
     <div class="ano">${meses.map((m) => mes(m, porDia, cria, !ano))}</div></div>`;
 
   const padrao = !ano || ano === anoAtual ? hoje() : inicio;

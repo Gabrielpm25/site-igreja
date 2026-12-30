@@ -56,9 +56,9 @@ const SO_VER = {
 // O que cada permissão põe em cada tela, com as áreas na ordem da página do evento.
 const BOTOES = {
   agenda: {
-    criar: { agenda: ['Criar evento', 'Ver as tags'], tags: ['Incluir tag'] },
+    criar: { agenda: ['Criar evento'], tags: ['Incluir tag'] },
     editar: { agenda: ['Editar tags'], tags: ['Editar Vigília'], culto: ['Editar evento'], vazio: ['Editar evento'] },
-    excluir: { agenda: ['Ver as tags'], tags: ['Excluir Vigília'], culto: ['Excluir'], vazio: ['Excluir'] },
+    excluir: { tags: ['Excluir Vigília'], culto: ['Excluir'], vazio: ['Excluir'] },
   },
   liturgia: {
     criar: { liturgia: ['Montar liturgia', 'Incluir momento'], culto: ['Incluir momento'], vazio: ['Incluir momento', 'Copiar de outro evento'] },

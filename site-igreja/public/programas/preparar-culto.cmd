@@ -157,8 +157,12 @@ def preparar_playlist(roteiro):
             holyrics.pedir("RemoveFromLyricsPlaylist", indexes=list(range(len(antes) - 1, -1, -1)))
         for id_da_letra in ids:
             holyrics.pedir("AddLyricsToPlaylist", id=id_da_letra)
-        prontos = [str(letra.get("id")) for letra in holyrics.playlist()]
-        if prontos != ids:
+        # O Holyrics leva um instante para mostrar na lista o que acabou de entrar.
+        for _ in range(20):
+            if [str(letra.get("id")) for letra in holyrics.playlist()] == ids:
+                break
+            time.sleep(0.25)
+        else:
             raise Aviso("A playlist do Holyrics não ficou igual ao site. Abra este programa de novo.")
     return {"data": roteiro["data"], "prontos": len(ids), "conferir": conferir, "faltam": faltam}
 

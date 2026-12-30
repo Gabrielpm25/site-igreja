@@ -11,8 +11,8 @@ Para abrir a versão deste computador, dê dois cliques em `Abrir o site.cmd`.
 | Documento | O que responde |
 | --- | --- |
 | [Como o site funciona](documentos/1-como-funciona.md) | Uso no dia a dia, permissões, Holyrics e backup |
-| [Como o banco vai ser criado](documentos/2-criar-o-banco.md) | Passos no Supabase, tabelas e proteção dos dados |
-| [Como o site vai ser publicado](documentos/3-publicar.md) | Passos no Cloudflare e como publicar mudanças |
+| [Como o banco é criado](documentos/2-criar-o-banco.md) | Passos no Supabase, tabelas e proteção dos dados |
+| [Como o site é publicado](documentos/3-publicar.md) | Passos no Cloudflare e como publicar mudanças |
 | [O que falta fazer](documentos/4-o-que-falta.md) | Situação de cada parte, próximos passos e decisões |
 
 O `Guia do site.html` junta os quatro em uma página e abre com dois cliques.

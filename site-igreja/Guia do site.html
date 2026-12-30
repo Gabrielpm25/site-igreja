@@ -91,12 +91,12 @@ th:last-child,td:last-child{padding-right:0}
 <ol>
 <li data-parte="1-como-funciona"><a href="#1-como-funciona">Como o site funciona</a>
 <ul><li><a href="#1-onde-cada-parte-fica">Onde cada parte fica</a></li><li><a href="#1-usar-neste-computador">Usar neste computador</a></li><li><a href="#1-o-caminho-de-uma-informação">O caminho de uma informação</a></li><li><a href="#1-as-áreas">As áreas</a></li><li><a href="#1-quem-pode-o-quê">Quem pode o quê</a></li><li><a href="#1-senha-esquecida">Senha esquecida</a></li><li><a href="#1-hinos-no-holyrics">Hinos no Holyrics</a></li><li><a href="#1-backup">Backup</a></li></ul></li>
-<li data-parte="2-criar-o-banco"><a href="#2-criar-o-banco">Como o banco vai ser criado</a>
+<li data-parte="2-criar-o-banco"><a href="#2-criar-o-banco">Como o banco é criado</a>
 <ul><li><a href="#2-passo-a-passo">Passo a passo</a></li><li><a href="#2-conferir-se-deu-certo">Conferir se deu certo</a></li><li><a href="#2-o-que-cada-tabela-guarda">O que cada tabela guarda</a></li><li><a href="#2-como-o-banco-protege-os-dados">Como o banco protege os dados</a></li><li><a href="#2-mudar-o-banco-depois">Mudar o banco depois</a></li><li><a href="#2-levar-os-dados-deste-computador-para-a-internet">Levar os dados deste computador para a internet</a></li><li><a href="#2-limites-do-plano-grátis">Limites do plano grátis</a></li><li><a href="#2-se-o-único-administrador-esquecer-a-senha">Se o único administrador esquecer a senha</a></li></ul></li>
-<li data-parte="3-publicar"><a href="#3-publicar">Como o site vai ser publicado</a>
+<li data-parte="3-publicar"><a href="#3-publicar">Como o site é publicado</a>
 <ul><li><a href="#3-pela-primeira-vez">Pela primeira vez</a></li><li><a href="#3-depois-de-entrar">Depois de entrar</a></li><li><a href="#3-conferir-antes-de-avisar-a-equipe">Conferir antes de avisar a equipe</a></li><li><a href="#3-publicar-uma-mudança">Publicar uma mudança</a></li><li><a href="#3-publicar-sem-o-github">Publicar sem o GitHub</a></li><li><a href="#3-limites-do-plano-grátis">Limites do plano grátis</a></li></ul></li>
 <li data-parte="4-o-que-falta"><a href="#4-o-que-falta">O que falta fazer</a>
-<ul><li><a href="#4-1-agora-neste-computador">1. Agora, neste computador</a></li><li><a href="#4-2-terminar-a-parte-da-internet">2. Terminar a parte da internet</a></li><li><a href="#4-3-começar-a-usar-com-a-equipe">3. Começar a usar com a equipe</a></li><li><a href="#4-4-depois">4. Depois</a></li><li><a href="#4-decisões-em-aberto">Decisões em aberto</a></li><li><a href="#4-o-que-só-foi-testado-em-simulação">O que só foi testado em simulação</a></li></ul></li>
+<ul><li><a href="#4-1-terminar-a-parte-da-internet">1. Terminar a parte da internet</a></li><li><a href="#4-2-ligar-o-holyrics">2. Ligar o Holyrics</a></li><li><a href="#4-3-começar-a-usar-com-a-equipe">3. Começar a usar com a equipe</a></li><li><a href="#4-4-depois">4. Depois</a></li><li><a href="#4-decisões-em-aberto">Decisões em aberto</a></li><li><a href="#4-o-que-só-foi-testado-em-simulação">O que só foi testado em simulação</a></li></ul></li>
 </ol>
 </nav>
 <main>
@@ -107,13 +107,15 @@ th:last-child,td:last-child{padding-right:0}
 aniversariantes e visitantes. Cada pessoa entra com o próprio login, vê todas as áreas e muda só o
 que o administrador liberou.</p>
 <h2 id="1-onde-cada-parte-fica">Onde cada parte fica</h2>
-<p>É o mesmo site nos dois lugares. Hoje ele funciona em um computador; depois, na internet.</p>
+<p>O site da equipe está em <a href="https://vitoria.asdmr.workers.dev" target="_blank" rel="noopener">vitoria.asdmr.workers.dev</a>. O mesmo site
+também abre neste computador, para testar mudanças. Os dados dos dois são separados: o que é
+cadastrado em um não aparece no outro.</p>
 <div class="tabela"><table>
 <thead>
 <tr>
 <th></th>
-<th>Neste computador, hoje</th>
-<th>Na internet, depois</th>
+<th>Neste computador, para testar</th>
+<th>Na internet, para a equipe</th>
 </tr>
 </thead>
 <tbody><tr>
@@ -226,7 +228,8 @@ o Pregador.</li>
 separadas e começam desligadas.</p>
 <ul>
 <li>Quem não tem nada marcado vê todas as áreas, sem mudar nada.</li>
-<li>A permissão da Agenda vale também para as tags.</li>
+<li>A permissão da Agenda vale também para as tags. O botão Editar tags só aparece para quem pode editar
+na Agenda, e criar uma tag pede a permissão de criar.</li>
 <li>Quem pode criar em Escalas ou em Liturgia monta a de um evento que já existe. Criar o evento pede a
 permissão de criar na Agenda.</li>
 <li>Quem pode excluir na Agenda apaga junto a escala e a liturgia do evento. O site avisa antes.</li>
@@ -294,7 +297,7 @@ vermelho.</p>
 </div>
 </section>
 <section id="2-criar-o-banco">
-<div class="capa"><h1>Como o banco vai ser criado</h1></div>
+<div class="capa"><h1>Como o banco é criado</h1></div>
 <div class="corpo">
 <p>O banco da internet foi criado em 29/12/2026. Ele nasceu de um arquivo só, o
 <a href="supabase/banco.sql"><code>supabase/banco.sql</code></a>, colado uma vez no Supabase. Os passos ficam aqui para
@@ -416,6 +419,8 @@ aparência; quem decide é o banco.</li>
 executado quantas vezes for preciso, sem apagar dados. Atualize primeiro o banco e depois o site.</p>
 <p>Neste computador não é preciso colar nada: o site aplica o arquivo sozinho cada vez que abre.</p>
 <h2 id="2-levar-os-dados-deste-computador-para-a-internet">Levar os dados deste computador para a internet</h2>
+<p>Faça isto antes de a equipe começar a usar. Restaurar troca tudo o que está no site da internet pelo
+que está no arquivo; só os usuários ficam.</p>
 <ol>
 <li>No site da internet, crie os usuários com os mesmos e-mails. As senhas não vão no backup, e o
 e-mail igual mantém cada pessoa nas suas escalas.</li>
@@ -458,12 +463,12 @@ update public.perfis set trocar_senha = true where id in (select id from pessoa)
 </div>
 </section>
 <section id="3-publicar">
-<div class="capa"><h1>Como o site vai ser publicado</h1></div>
+<div class="capa"><h1>Como o site é publicado</h1></div>
 <div class="corpo">
-<p>O site vai para o Cloudflare, a partir do repositório privado <code>site-igreja</code>, no GitHub. Depois da
+<p>O site vai para o Cloudflare, a partir do repositório <code>site-igreja</code>, no GitHub. Depois da
 primeira vez, cada versão enviada ao GitHub entra no ar sozinha. O site está no ar desde
 29/12/2026, em <a href="https://vitoria.asdmr.workers.dev" target="_blank" rel="noopener">vitoria.asdmr.workers.dev</a>.</p>
-<p>Para publicar do zero, o banco precisa existir: veja <a href="#2-criar-o-banco">como o banco vai ser criado</a>.</p>
+<p>Para publicar do zero, o banco precisa existir: veja <a href="#2-criar-o-banco">como o banco é criado</a>.</p>
 <h2 id="3-pela-primeira-vez">Pela primeira vez</h2>
 <ol>
 <li><p><strong>Dados públicos:</strong> no arquivo <code>wrangler.jsonc</code> desta pasta, preencha <code>SUPABASE_URL</code> com o endereço
@@ -577,9 +582,9 @@ npx wrangler secret put SUPABASE_SECRET_KEY
 <section id="4-o-que-falta">
 <div class="capa"><h1>O que falta fazer</h1></div>
 <div class="corpo">
-<p>O site está no ar em <a href="https://vitoria.asdmr.workers.dev" target="_blank" rel="noopener">vitoria.asdmr.workers.dev</a>. Falta criar os
-usuários, trazer os dados, ligar o backup e testar com o Holyrics da igreja.</p>
-<p>Situação em 29/12/2026:</p>
+<p>O site está no ar em <a href="https://vitoria.asdmr.workers.dev" target="_blank" rel="noopener">vitoria.asdmr.workers.dev</a>. Falta ligar
+o backup, criar os usuários, trazer os dados e testar com o Holyrics da igreja.</p>
+<p>Situação em 30/12/2026:</p>
 <div class="tabela"><table>
 <thead>
 <tr>
@@ -589,44 +594,39 @@ usuários, trazer os dados, ligar o backup e testar com o Holyrics da igreja.</p
 </tr>
 </thead>
 <tbody><tr>
-<td>Login, usuários e permissões</td>
+<td>Site e banco na internet</td>
 <td><span class="estado certo">Pronto</span></td>
-<td></td>
+<td>No Cloudflare e no Supabase, nos planos grátis</td>
+</tr>
+<tr>
+<td>Login, usuários e permissões</td>
+<td><span class="estado alerta">Falta testar</span></td>
+<td>Só o administrador entrou até agora. Falta entrar com um membro</td>
 </tr>
 <tr>
 <td>Agenda, escalas e liturgia</td>
 <td><span class="estado certo">Pronto</span></td>
-<td></td>
+<td>Testado no site publicado</td>
 </tr>
 <tr>
 <td>Anúncios, aniversariantes e visitantes</td>
 <td><span class="estado certo">Pronto</span></td>
-<td></td>
+<td>Testado no site publicado</td>
 </tr>
 <tr>
-<td>Histórico, backup e restauração</td>
+<td>Histórico</td>
 <td><span class="estado certo">Pronto</span></td>
-<td></td>
-</tr>
-<tr>
-<td>Hinos no Holyrics</td>
-<td><span class="estado alerta">Falta testar</span></td>
-<td>O programa está pronto. Falta usar com o Holyrics da igreja</td>
-</tr>
-<tr>
-<td>Banco na internet</td>
-<td><span class="estado certo">Pronto</span></td>
-<td>No Supabase, no plano grátis</td>
-</tr>
-<tr>
-<td>Site na internet</td>
-<td><span class="estado certo">Pronto</span></td>
-<td>No Cloudflare, no plano grátis</td>
+<td>Testado no site publicado</td>
 </tr>
 <tr>
 <td>Backup da internet</td>
 <td><span class="estado alerta">Falta ligar</span></td>
 <td>Sem ele, não há cópia dos dados da internet</td>
+</tr>
+<tr>
+<td>Hinos no Holyrics</td>
+<td><span class="estado alerta">Falta testar</span></td>
+<td>Funcionou em 30/12, do site da internet até o Holyrics deste computador. Falta no computador da mídia da igreja</td>
 </tr>
 <tr>
 <td>Dados da planilha no site</td>
@@ -639,7 +639,7 @@ usuários, trazer os dados, ligar o backup e testar com o Holyrics da igreja.</p
 <td>Hoje vão pela planilha</td>
 </tr>
 </tbody></table></div>
-<h2 id="4-1-agora-neste-computador">1. Agora, neste computador</h2>
+<h2 id="4-1-terminar-a-parte-da-internet">1. Terminar a parte da internet</h2>
 <div class="tabela"><table>
 <thead>
 <tr>
@@ -648,27 +648,31 @@ usuários, trazer os dados, ligar o backup e testar com o Holyrics da igreja.</p
 </tr>
 </thead>
 <tbody><tr>
-<td>Fechar a janela preta e abrir o site de novo, para valerem as permissões separadas</td>
+<td>Ligar o backup em Configurações &gt; Backup</td>
 <td>administrador</td>
 </tr>
 <tr>
-<td>Em Usuários, conferir o que cada pessoa pode criar, editar e excluir</td>
+<td>Trocar o próprio nome em Usuários. Ele veio do e-mail e aparece no Início e no Histórico</td>
 <td>administrador</td>
 </tr>
 <tr>
-<td>Pôr um hino na liturgia de um evento próximo, abrir o Holyrics e testar o Preparar culto</td>
+<td>Criar um segundo administrador</td>
 <td>administrador</td>
 </tr>
 <tr>
-<td>Anotar o que ainda precisa mudar nas telas</td>
+<td>Criar os usuários e marcar o que cada um pode criar, editar e excluir</td>
 <td>administrador</td>
 </tr>
 <tr>
-<td>Fazer os ajustes e enviar a versão ao GitHub</td>
-<td>quem programa</td>
+<td>Entrar com um membro sem permissão e conferir que ele vê tudo e não muda nada</td>
+<td>administrador</td>
+</tr>
+<tr>
+<td>Apagar os registros de demonstração, que têm &quot;Modelo&quot; ou &quot;(modelo)&quot; no nome</td>
+<td>administrador</td>
 </tr>
 </tbody></table></div>
-<h2 id="4-2-terminar-a-parte-da-internet">2. Terminar a parte da internet</h2>
+<h2 id="4-2-ligar-o-holyrics">2. Ligar o Holyrics</h2>
 <div class="tabela"><table>
 <thead>
 <tr>
@@ -677,15 +681,15 @@ usuários, trazer os dados, ligar o backup e testar com o Holyrics da igreja.</p
 </tr>
 </thead>
 <tbody><tr>
-<td>Criar os usuários e restaurar o backup deste computador</td>
+<td>Baixar o Preparar culto no computador da mídia da igreja</td>
 <td>administrador</td>
 </tr>
 <tr>
-<td>Ligar o backup no Google Drive</td>
+<td>Se o Holyrics de lá tiver outro token, trocar em Configurações &gt; Holyrics</td>
 <td>administrador</td>
 </tr>
 <tr>
-<td>Baixar o Preparar culto no computador do Holyrics e testar</td>
+<td>Pôr um hino na liturgia de um evento próximo, abrir o Holyrics e testar</td>
 <td>administrador</td>
 </tr>
 </tbody></table></div>
@@ -716,8 +720,8 @@ usuários, trazer os dados, ligar o backup e testar com o Holyrics da igreja.</p
 precisando estar na planilha.</li>
 <li>Deixar de usar a planilha e o painel atual.</li>
 <li>Pôr o ícone do site na tela inicial do celular.</li>
-<li>Tirar do <code>banco.sql</code> o trecho que converte as permissões antigas, depois que este computador abrir com
-a versão nova.</li>
+<li>Tirar do <code>banco.sql</code> o trecho que converte as permissões antigas, depois que o site deste computador
+abrir de novo.</li>
 </ul>
 <h2 id="4-decisões-em-aberto">Decisões em aberto</h2>
 <div class="tabela"><table>
@@ -741,7 +745,7 @@ a versão nova.</li>
 </tr>
 <tr>
 <td>Quem vê o contato dos visitantes</td>
-<td>Hoje, toda a equipe. Dá para limitar antes de publicar</td>
+<td>Hoje, toda a equipe. Dá para limitar a quem cuida da área</td>
 </tr>
 </tbody></table></div>
 <h2 id="4-o-que-só-foi-testado-em-simulação">O que só foi testado em simulação</h2>
@@ -750,7 +754,8 @@ verdade:</p>
 <ul>
 <li>o Holyrics da igreja;</li>
 <li>o backup no Google Drive;</li>
-<li>o site em um celular;</li>
+<li>o site em um celular de verdade. No tamanho de celular, no computador, todas as telas couberam;</li>
+<li>restaurar um backup e o serviço diário das 6h, no site da internet;</li>
 <li>no Windows, o botão &quot;Abrir a pasta&quot; e o <code>Esqueci a senha.cmd</code>.</li>
 </ul>
 </div>

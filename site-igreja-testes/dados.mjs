@@ -34,7 +34,8 @@ const iso = (d) => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDat
 const hoje = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
 export const dia = (n) => iso(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + n));
 export const sabado = (n) => dia(((6 - hoje.getDay() + 7) % 7) + 7 * n);
-const ano = hoje.getFullYear();
+// O ano em que a programação começa, em outubro: até setembro, é o que passou.
+const ano = hoje.getFullYear() - (hoje.getMonth() < 9 ? 1 : 0);
 const todos = (diaSemana, passo = 7, de = `${ano}-10-01`, ate = `${ano + 1}-12-31`) => {
   const datas = [];
   const d = new Date(`${de}T12:00`);

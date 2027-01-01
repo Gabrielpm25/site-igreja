@@ -34,7 +34,7 @@ Não mexa na pasta `dados` com o site aberto.
 
 ## O caminho de uma informação
 
-1. A pessoa entra com o e-mail e a senha dela.
+1. A pessoa entra com o usuário ou o e-mail dela e a senha.
 2. A tela pede os dados ao banco, que confere quem é a pessoa e só responde se o acesso dela está ativo.
 3. Para criar, editar ou excluir, o banco confere a permissão de novo, a cada gravação.
 4. A mudança entra no histórico, com o nome de quem fez e o horário.
@@ -59,6 +59,8 @@ secreta do banco. Essa chave nunca chega às telas.
 
 - A escala e a liturgia são sempre de um evento da Agenda, então a data é cadastrada uma vez só. As
   duas podem ser montadas na página do evento ou nas abas Escalas e Liturgia.
+- Escalas e Liturgia abrem nas próximas. Em Passadas ficam as que já aconteceram, da mais recente para a
+  mais antiga. Em Escolher datas, dá para ver um dia, um período ou um mês inteiro.
 - Quando a pessoa é escolhida na lista de nomes, o Início dela mostra "Você está na escala".
 - Um momento da liturgia sem pessoa usa o nome de quem está na mesma função da escala. A Mensagem usa
   o Pregador.
@@ -80,11 +82,20 @@ separadas e começam desligadas.
   na próxima tela que ela abrir. Desativar um usuário corta o acesso dele do mesmo jeito.
 - Só administradores cuidam de usuários, histórico, backup e Holyrics.
 
+## Usuário ou e-mail
+
+O site não envia e-mails, então ninguém precisa ter um. Ao criar a pessoa em Usuários, o site sugere um
+usuário pelo nome, como `ana.souza`, e o administrador pode trocar por outro ou por um e-mail. A pessoa
+entra só com o que está cadastrado. Para mudar depois, o administrador edita o usuário.
+
+Ao criar a pessoa, o site mostra uma mensagem pronta para enviar a ela, com um link. Nele, a pessoa define
+a própria senha e já entra. O link vale por 7 dias e uma vez só. Se vencer, crie outro em Usuários.
+
 ## Senha esquecida
 
 | Quem esqueceu | O que fazer |
 | --- | --- |
-| Qualquer pessoa, quando há outro administrador | Ele cria uma senha provisória em Usuários. Ao entrar, a pessoa escolhe a sua |
+| Qualquer pessoa, quando há outro administrador | Em Usuários, ele toca no lápis da pessoa e em Redefinir senha. Pode mandar um link, em que ela escolhe outra senha, ou informar uma senha provisória, que o site pede para trocar na entrada |
 | O único administrador, neste computador | Dois cliques em `Esqueci a senha.cmd` |
 | O único administrador, na internet | [Um comando no Supabase](2-criar-o-banco.md#se-o-único-administrador-esquecer-a-senha) |
 

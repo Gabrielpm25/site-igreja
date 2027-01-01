@@ -77,8 +77,8 @@ Neste computador não é preciso colar nada: o site aplica o arquivo sozinho cad
 Faça isto antes de a equipe começar a usar. Restaurar troca tudo o que está no site da internet pelo
 que está no arquivo; só os usuários ficam.
 
-1. No site da internet, crie os usuários com os mesmos e-mails. As senhas não vão no backup, e o
-   e-mail igual mantém cada pessoa nas suas escalas.
+1. No site da internet, crie as pessoas com os mesmos usuários ou e-mails. As senhas não vão no
+   backup, e o login igual mantém cada pessoa nas suas escalas.
 2. No site deste computador, em Configurações, clique em Baixar backup.
 3. No site da internet, em Configurações, clique em Restaurar e escolha o arquivo.
 
@@ -96,7 +96,8 @@ Conferido em 29/12/2026, nas páginas de [preços](https://supabase.com/pricing)
 ## Se o único administrador esquecer a senha
 
 No Supabase, abra SQL Editor e execute isto, com o e-mail dele e uma senha provisória. O site pede
-outra quando ele entrar.
+outra quando ele entrar. Se ele entra com um usuário, como `ana.souza`, use `ana.souza@usuario.invalid`:
+é assim que o banco guarda.
 
 ```sql
 create extension if not exists pgcrypto with schema extensions;

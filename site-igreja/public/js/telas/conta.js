@@ -2,7 +2,7 @@ import { html, avisar, enviarFormulario } from '../base.js';
 import { icone } from '../icones.js';
 import { acessos, trocarSenha } from '../dados.js';
 import { mostrarLogin } from '../login.js';
-import { capa } from '../pecas.js';
+import { campoSenha, capa } from '../pecas.js';
 
 const areas = (oque, desenho, lista) => html`<h2>${icone(desenho)}Você pode ${oque}</h2>
   <ul class="areas">${lista.map((a) => html`<li><a href="#/${a.id}">${icone(a.id)}${a.nome}</a></li>`)}</ul>`;
@@ -26,14 +26,12 @@ export async function montar(el, { perfil, recarregar }) {
     <form class="bloco" novalidate>
       ${!provisoria && html`<h2>${icone('usuarios')}Trocar a senha</h2>`}
       <input autocomplete="username" value="${mostrarLogin(perfil.email)}" hidden>
-      <label>${provisoria ? 'Senha provisória' : 'Senha atual'}
-        <input name="atual" type="password" autocomplete="current-password" required data-falta="Informe a senha que você usa agora."></label>
-      <label>Senha nova
-        <input name="nova" type="password" autocomplete="new-password" minlength="8" required
-          aria-describedby="regra" data-falta="A senha nova precisa ter pelo menos 8 caracteres."></label>
+      ${campoSenha(provisoria ? 'Senha provisória' : 'Senha atual', html`name="atual" autocomplete="current-password"
+        data-falta="Informe a senha que você usa agora."`)}
+      ${campoSenha('Senha nova', html`name="nova" autocomplete="new-password" minlength="8" aria-describedby="regra"
+        data-falta="A senha nova precisa ter pelo menos 8 caracteres."`)}
       <p class="dica" id="regra">Pelo menos 8 caracteres.</p>
-      <label>Repita a senha nova
-        <input name="repetida" type="password" autocomplete="new-password" required data-falta="Repita a senha nova."></label>
+      ${campoSenha('Repita a senha nova', html`name="repetida" autocomplete="new-password" data-falta="Repita a senha nova."`)}
       <p class="erro" role="alert" hidden></p>
       <button class="botao">Salvar senha</button>
     </form></div>`;

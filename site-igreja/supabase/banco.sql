@@ -355,6 +355,9 @@ begin
     end if;
   end loop;
   perform setval(pg_get_serial_sequence('public.tags', 'ordem'), (select coalesce(max(ordem), 1) from public.tags));
+  -- O nome que vale é o de hoje: pode ter sido corrigido depois do backup.
+  update public.escalas e set responsavel = p.nome from public.perfis p where p.id = e.perfil_id and e.responsavel <> p.nome;
+  update public.liturgia l set responsavel = p.nome from public.perfis p where p.id = l.perfil_id and l.responsavel <> p.nome;
 end $$;
 
 create or replace function public.situacao() returns jsonb

@@ -368,7 +368,8 @@ passo('Quem edita só as escalas vê o resto sem botões de editar', async () =>
 
   await ir(q, `escalas/${ANO}-01`);
   assert.equal(await texto(q, 'h1'), `Escalas de janeiro de ${ANO}`);
-  assert.deepEqual(await textos(q, '.escolha a'), ['Próximas', 'Dezembro', 'Janeiro', 'Fevereiro']);
+  assert.deepEqual(await textos(q, '.escolha a'), ['Próximas', 'Passadas', 'Dezembro', 'Fevereiro'], 'o mês escolhido fica no botão do calendário');
+  assert.equal(await texto(q, '[data-calendario]'), 'Janeiro');
   assert.equal(await quantos(q, '.programa'), 2);
   assert.equal(await quantos(q, '.voce'), 5, 'duas funções em cada culto e um momento da liturgia');
   await abrirJanela(q, '[data-montar]');
@@ -387,6 +388,36 @@ passo('Quem edita só as escalas vê o resto sem botões de editar', async () =>
   assert.equal(await quantos(q, '[data-montar], [data-abrir], [data-momento]'), 0, 'na Liturgia, só lê');
   await q.click('[data-minhas]');
   assert.equal(await quantos(q, '.programa'), 2);
+});
+
+passo('Escalas e Liturgia mostram as que já passaram e as datas escolhidas', async () => {
+  const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const antigos = await gravou(servidor.from('eventos').insert(Array.from({ length: 13 }, (_, i) => ({
+    data: dia(-7 * (i + 1)), hora: '10:30', titulo: `Antigo ${marca}`, tag_id: null }))).select('id, data').order('data', { ascending: false }));
+  await gravou(servidor.from('escalas').insert(antigos.map((e) => ({ evento_id: e.id, funcao: 'Som', responsavel: 'Fulano' }))));
+  await ir(p, 'escalas');
+  assert.equal(await quantos(p, `.programa:has-text("Antigo ${marca}")`), 0, 'as próximas não têm as que já passaram');
+  await redesenhou(p, () => p.click('.escolha a:text("Passadas")'));
+  assert.equal(await texto(p, 'h1'), 'Escalas passadas');
+  assert.equal(await quantos(p, '.programa'), 10);
+  const meus = () => p.locator(`.programa:has-text("Antigo ${marca}")`).evaluateAll((x) => x.map((y) => y.dataset.evento));
+  // Entre elas estão as dos dados de exemplo; pede mais até chegar na última destas.
+  for (let n = 10; (await meus()).length < 13; n = await quantos(p, '.programa')) {
+    await p.click('[data-antigas]');
+    await p.waitForFunction((antes) => document.querySelectorAll('.programa').length > antes, n);
+  }
+  assert.deepEqual(await meus(), antigos.map((e) => e.id), 'da mais recente para a mais antiga');
+
+  await ir(p, `escalas/${antigos[2].data}_${antigos[1].data}`);
+  assert.equal(await quantos(p, `.programa:has-text("Antigo ${marca}")`), 2);
+  await abrirJanela(p, '[data-calendario]');
+  await redesenhou(p, () => p.click('dialog [data-mes]'));
+  assert.match(await texto(p, 'h1'), /^Escalas de [a-zç]+ de 20\d\d$/, 'o mês inteiro vira o título');
+  await ir(p, 'escalas/2027-02-31');
+  assert.equal(await texto(p, 'h1'), 'Escalas', 'uma data que não existe abre as próximas');
+  await ir(p, 'liturgia/passadas');
+  assert.equal(await texto(p, 'h1'), 'Liturgias passadas');
+  await gravou(servidor.from('eventos').delete().eq('titulo', `Antigo ${marca}`));
 });
 
 passo('Evento que não existe mais', async () => {

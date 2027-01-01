@@ -90,7 +90,7 @@ passo('Usuários e histórico', async () => {
   await p.fill('[name=nome]', 'Teresa Nunes');
   await p.fill('[name=email]', 'teresa@exemplo.org');
   await redesenhou(p, () => confirmar(p));
-  assert.match(await texto(p, '.convite'), /^Olá, Teresa! .*https:\/\/endereco-do-site E-mail: teresa@exemplo.org Senha provisória: \S{10}/);
+  assert.match(await texto(p, '.convite'), /^Olá, Teresa! .*https:\/\/endereco-do-site\/#\/convite\/\w+ Depois, entre com o e-mail teresa@exemplo.org\./);
   await p.click('dialog [data-fechar]');
   await ir(p, 'escalas');
   assert.ok((await texto(p, '#tela')).includes('Carlos de Lima'), 'o nome corrigido aparece na escala');

@@ -90,7 +90,7 @@ passo('Google Drive: explica os erros e, ligado, guarda na hora', async () => {
   const arquivos = await doDrive(drive.id);
   assert.deepEqual(arquivos.map((a) => a.apagado), [true, false], 'um arquivo por dia: o novo toma o lugar do antigo');
   await abrirJanela(p, '[data-drive]');
-  assert.match(await p.getAttribute('dialog p a', 'href'), /^https:\/\/drive\.google\.com\/drive\/folders\//);
+  assert.match(await p.getAttribute('dialog a.botao', 'href'), /^https:\/\/drive\.google\.com\/drive\/folders\//);
   await p.click('[data-fechar]');
 });
 

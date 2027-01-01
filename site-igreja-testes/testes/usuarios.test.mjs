@@ -1,23 +1,23 @@
-// Entrar, criar usuário, senha provisória, desativar e excluir, pelas telas.
+// Entrar, criar usuário, link para definir a senha, desativar e excluir, pelas telas.
 import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { CELULAR, SENHA, SITE, abrir, abrirJanela, confirmar, criarPessoa, entrar, erros, excluirAberto, gravou, ir, passo, quantos, redesenhou, rolagemLateral, salvar, servidor, texto, textos } from './apoio.mjs';
+import { CELULAR, SENHA, SITE, abrir, abrirJanela, confirmar, criarPessoa, entrar, erros, excluirAberto, gravou, ir, passo, pedir, quantos, redesenhou, rolagemLateral, salvar, servidor, texto, textos } from './apoio.mjs';
 
 const email = `${randomUUID().slice(0, 8)}@teste.org`;
-let p, admin, provisoria;
+let p, admin, link;
 
 before(async () => { admin = await criarPessoa('Pr. Otávio Usuários', { papel: 'admin' }); });
 
 passo('Senha errada avisa sem dizer qual dos dois está errado', async () => {
   p = await abrir({ permissions: ['clipboard-read', 'clipboard-write'] });
   await p.click('.entrada-form .botao');
-  assert.equal(await texto(p, '.erro'), 'Informe o seu e-mail.');
+  assert.equal(await texto(p, '.erro'), 'Informe o seu usuário ou e-mail.');
   await p.fill('[name=email]', admin.email);
   await p.fill('[name=senha]', 'errada');
   await p.click('.entrada-form .botao');
   await p.waitForSelector('.erro:text("não conferem")');
-  assert.equal(await texto(p, '.erro'), 'E-mail ou senha não conferem.');
+  assert.equal(await texto(p, '.erro'), 'Usuário ou senha não conferem.');
   assert.equal(erros.splice(0).length, 1); // o navegador anota a resposta 400 do login
 });
 
@@ -28,12 +28,13 @@ passo('Entra e é chamado pelo nome', async () => {
   assert.equal(await texto(p, '.ola'), 'Olá, Pr. Otávio');
 });
 
-passo('Cria um usuário e mostra a mensagem com a senha provisória', async () => {
+passo('Cria um usuário e mostra a mensagem com o link da senha', async () => {
   await ir(p, 'usuarios');
   await abrirJanela(p, '[data-criar]');
   await confirmar(p);
   assert.equal(await texto(p, 'dialog .erro'), 'Informe o nome.');
   await p.fill('dialog [name=nome]', 'Bento <b>Lima</b>');
+  assert.equal(await p.inputValue('dialog [name=email]'), 'bento.blimab', 'sugere um usuário pelo nome');
   await p.fill('dialog [name=email]', email);
   assert.deepEqual(await textos(p, 'dialog .permissoes div'),
     ['Agenda', 'Escalas', 'Liturgia', 'Anúncios', 'Aniversariantes', 'Visitantes'].map((area) => `${area} Criar Editar Excluir`));
@@ -49,8 +50,9 @@ passo('Cria um usuário e mostra a mensagem com a senha provisória', async () =
   const convite = await p.textContent('.convite');
   await p.click('[data-copiar]');
   await p.waitForSelector('#aviso.visivel:text("Mensagem copiada")');
-  assert.equal(await p.evaluate(() => navigator.clipboard.readText()), convite);
-  provisoria = convite.match(/provisória: (\S+)/)[1];
+  assert.equal(await p.evaluate(() => navigator.clipboard.readText().then((t) => t.replaceAll('\r\n', '\n'))), convite);
+  link = convite.match(/https?:\S+/)[0];
+  assert.ok(link.startsWith(`${SITE}#/convite/`));
   assert.match(convite, new RegExp(`Olá, Bento!.*${email}`, 's'));
   await p.click('[data-fechar]');
 });
@@ -64,18 +66,16 @@ passo('A lista mostra o que cada pessoa pode fazer, com busca sem acento', async
   assert.equal(await texto(p, '.vazio'), 'Ninguém encontrado');
 });
 
-passo('No primeiro acesso, a pessoa só sai da tela depois de criar a própria senha', async () => {
-  const q = await entrar({ email, senha: provisoria }, { tamanho: CELULAR });
-  assert.equal(await texto(q, 'h1'), 'Crie a sua senha');
-  assert.equal(await q.isVisible('.menu-botao'), false);
-  await ir(q, 'agenda');
-  assert.equal(await texto(q, 'h1'), 'Crie a sua senha');
-  await q.fill('[name=atual]', provisoria);
-  await q.fill('[name=nova]', 'curta');
+passo('Pelo link, a pessoa cria a própria senha e já entra', async () => {
+  const q = await abrir({ tamanho: CELULAR });
+  await q.evaluate((endereco) => { location.href = endereco; }, link); // com o site já aberto na entrada
+  await q.waitForSelector('h1:text("Crie a sua senha")');
+  assert.match(await texto(q, 'form p'), new RegExp(`^Olá, Bento! .*o e-mail ${email} e a senha`));
+  await q.fill('[name=senha]', 'curta');
   await q.fill('[name=repetida]', 'curta');
   await q.click('form .botao');
-  assert.equal(await texto(q, 'form .erro'), 'A senha nova precisa ter pelo menos 8 caracteres.');
-  await q.fill('[name=nova]', 'minha-senha-9');
+  assert.equal(await texto(q, 'form .erro'), 'Crie uma senha com pelo menos 8 caracteres.');
+  await q.fill('[name=senha]', 'minha-senha-9');
   await q.fill('[name=repetida]', 'minha-senha-8');
   await q.click('form .botao');
   await q.waitForSelector('form .erro:text("não são iguais")');
@@ -83,6 +83,7 @@ passo('No primeiro acesso, a pessoa só sai da tela depois de criar a própria s
   await q.click('form .botao');
   await q.waitForSelector('.ola');
   assert.equal(await texto(q, '.ola'), 'Olá, Bento');
+  assert.ok(!q.url().includes('convite'), 'o código sai do endereço');
   assert.equal(await rolagemLateral(q), 0);
 
   await ir(q, 'conta');
@@ -95,6 +96,49 @@ passo('No primeiro acesso, a pessoa só sai da tela depois de criar a própria s
   assert.ok(!(await textos(q, 'nav a')).some((t) => ['Usuários', 'Histórico'].includes(t)));
   await q.goto(`${SITE}#/usuarios`);
   await q.waitForURL('**/#/inicio');
+});
+
+passo('Um link que já foi usado leva para a entrada e explica', async () => {
+  const q = await abrir();
+  await q.goto('about:blank');
+  await q.goto(link);
+  await q.waitForSelector('.erro:text("já foi usado ou venceu")');
+  assert.equal(await texto(q, 'h1'), 'Entrar');
+  assert.ok(erros.splice(0).every((e) => e.includes('410')));
+
+  // Quem já está dentro do site e toca no link de novo continua dentro.
+  const r = await entrar(admin);
+  await r.evaluate((endereco) => { location.href = endereco; }, link);
+  await r.waitForSelector('#aviso:text("já foi usado ou venceu")');
+  await r.waitForSelector('.ola');
+  erros.splice(0);
+});
+
+passo('Internet ruim no link: nada se perde', async () => {
+  const pessoa = await criarPessoa(`Sinal ${randomUUID().slice(0, 5)}`);
+  const token = await p.evaluate(() => JSON.parse(Object.entries(localStorage).find(([k]) => k.includes('auth-token'))[1]).access_token);
+  const { dados: { convite } } = await pedir('POST', `/api/usuarios/${pessoa.id}/senha`, token, {});
+  const q = await abrir({ tamanho: CELULAR });
+  await q.route('**/api/convite', (rota) => rota.abort());
+  await q.evaluate((codigo) => { location.hash = `#/convite/${codigo}`; }, convite);
+  await q.waitForSelector('.erro:text("Sem conexão")');
+  await q.unroute('**/api/convite');
+  await q.click('button:text("Tentar de novo")');
+  await q.fill('[name=senha]', 'senha-do-sinal');
+  await q.fill('[name=repetida]', 'senha-do-sinal');
+  // A senha é salva, mas a resposta se perde.
+  await q.route('**/api/convite/senha', async (rota) => { await rota.fetch(); await rota.abort(); });
+  await q.click('form .botao');
+  await q.waitForSelector('.erro:text("Sem conexão")');
+  await q.unroute('**/api/convite/senha');
+  await q.click('form .botao');
+  await q.waitForSelector('.ola');
+
+  // Redefinida com o site aberto: explica, em vez de pedir uma senha que a pessoa não tem.
+  await pedir('POST', `/api/usuarios/${pessoa.id}/senha`, token, {});
+  await q.reload();
+  await q.waitForSelector('.erro:text("A sua senha foi redefinida")');
+  erros.splice(0);
 });
 
 passo('Só exclui quem recebeu a permissão, e o site pergunta antes', async () => {
@@ -174,10 +218,32 @@ passo('Senha nova, desativar e excluir', async () => {
   await p.fill('[type=search]', email);
   assert.equal(await quantos(p, '.pessoas .etiqueta'), 0, 'já criou a senha');
   await abrirJanela(p, '[data-editar]');
-  await p.check('dialog [name=novaSenha]');
+  // Redefinir: por um link ou com uma senha provisória, que o administrador pode trocar.
+  const redefinir = async (como, senha) => {
+    await p.click('dialog [data-senha]');
+    await p.waitForSelector('dialog h2:text("Redefinir senha")');
+    assert.equal(await p.isVisible('dialog [name=senha]'), false, 'o link já vem escolhido');
+    await p.check(`dialog [value=${como}]`);
+    if (senha) await p.fill('dialog [name=senha]', senha);
+    await confirmar(p);
+  };
+  await redefinir('link');
+  await p.waitForSelector('.convite');
+  assert.match(await p.textContent('.convite'), /#\/convite\/\w{64}/);
+  await p.click('[data-fechar]');
+  await p.fill('[type=search]', email);
+  await abrirJanela(p, '[data-editar]');
+  await redefinir('senha', 'curta');
+  assert.equal(await texto(p, 'dialog .erro'), 'A senha provisória precisa ter pelo menos 8 caracteres.');
+  await p.fill('dialog [name=senha]', 'para-o-bento');
   await confirmar(p);
   await p.waitForSelector('.convite');
+  assert.match(await p.textContent('.convite'), new RegExp(`E-mail: ${email}\nSenha provisória: para-o-bento\n`));
   await p.click('[data-fechar]');
+  const q = await entrar({ email, senha: 'para-o-bento' }, { tamanho: CELULAR });
+  assert.equal(await texto(q, 'h1'), 'Crie a sua senha');
+  assert.deepEqual(await textos(q, 'nav a:visible, nav button:visible'), ['Sair'], 'nada que ainda não funcione');
+  await q.close();
   await p.fill('[type=search]', email);
   assert.equal(await texto(p, '.pessoas .etiqueta'), 'Falta criar a senha');
 

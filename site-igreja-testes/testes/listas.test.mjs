@@ -167,11 +167,12 @@ passo('Visitantes: juntos por dia, com busca sem acento', async () => {
 
 passo('Visitantes: um grupo por ano, com o ano à vista', async () => {
   const ano = Number(dia(0).slice(0, 4));
-  await gravou(servidor.from('visitantes').insert({ nome: `Antiga ${marca}`, data: `${ano - 1}-03-08` }));
+  const velho = ano - 4; // longe do atual: em janeiro, a visita da semana passada já é do ano anterior
+  await gravou(servidor.from('visitantes').insert({ nome: `Antiga ${marca}`, data: `${velho}-03-08` }));
   await ir(p, 'visitantes');
   const grupo = (a) => `.recolhido[data-grupo="${a}"]`;
   const abertos = async () => (await p.locator('.recolhido[open]').evaluateAll((g) => g.map((x) => x.dataset.grupo)));
-  assert.ok(!(await abertos()).includes(String(ano - 1)), 'o ano que passou começa fechado');
+  assert.ok(!(await abertos()).includes(String(velho)), 'o ano que passou começa fechado');
   assert.ok((await abertos()).includes(String(ano)));
 
   // Quem salva em outro ano encontra o registro na lista, já com o ano.
@@ -179,24 +180,42 @@ passo('Visitantes: um grupo por ano, com o ano à vista', async () => {
   assert.match(await texto(p, `${grupo(ano + 2)} .jornada:has-text("${marca}")`), new RegExp(`15 jan ${ano + 2} Futura ${marca}$`));
 
   // O que a pessoa abre continua aberto depois de editar.
-  await p.click(`${grupo(ano - 1)} summary`);
+  await p.click(`${grupo(velho)} summary`);
   await abrirJanela(p, `[aria-label="Editar Antiga ${marca}"]`);
   await p.fill('[name=origem]', 'Bairro Novo');
   await salvar(p);
-  assert.match(await texto(p, `${grupo(ano - 1)} .jornada:has-text("${marca}")`), new RegExp(`8 mar ${ano - 1} Antiga ${marca} Bairro Novo$`));
-  await p.click(`${grupo(ano - 1)} summary`);
+  assert.match(await texto(p, `${grupo(velho)} .jornada:has-text("${marca}")`), new RegExp(`8 mar ${velho} Antiga ${marca} Bairro Novo$`));
+  await p.click(`${grupo(velho)} summary`);
 
   // A busca abre os anos que têm alguém com esse nome e, sem ela, tudo volta a ser como estava.
   await p.fill('[type=search]', `antiga ${marca}`);
-  assert.deepEqual(await abertos(), [String(ano - 1)]);
+  assert.deepEqual(await abertos(), [String(velho)]);
   await p.fill('[type=search]', '');
-  assert.ok(!(await abertos()).includes(String(ano - 1)));
+  assert.ok(!(await abertos()).includes(String(velho)));
 });
 
 passo('O início mostra os anúncios e aniversários do período', async () => {
   await ir(p, 'inicio');
   assert.deepEqual(await meus(p, '.aniversario'), [`Ana ${marca} Aniversário`]);
   assert.deepEqual(await meus(p, '.avisos .bilhete'), [`Reunião ${marca} Domingo às 9h`], 'sem as datas em que o anúncio aparece');
+});
+
+passo('Muitos aniversários no mesmo dia ficam juntos', async () => {
+  const [, mes, d] = dia(4).split('-').map(Number);
+  await gravou(servidor.from('aniversariantes').insert(Array.from({ length: 9 }, (_, i) => ({ nome: `P${i} ${marca}`, dia: d, mes }))));
+  await ir(p, 'aniversariantes');
+  const festa = p.locator(`.festa .jornada:has-text("P0 ${marca}")`);
+  assert.equal(await festa.locator('svg').count(), 1, 'um bolo só para o dia');
+  assert.equal(await festa.locator('.aniversario:visible').count(), 9);
+  assert.equal(await p.locator(`.meses .mesmo:has-text("P"):has-text("${marca}")`).count(), 8, 'o número do dia aparece uma vez só');
+
+  await ir(p, 'inicio');
+  const jornada = p.locator(`.jornada:has-text("P0 ${marca}")`);
+  assert.equal(await jornada.locator('.aniversario:visible').count(), 6);
+  await jornada.locator('[data-aniversarios]').click();
+  assert.equal(await jornada.locator('.aniversario:visible').count(), 9);
+  assert.equal(await jornada.locator('[data-aniversarios]').count(), 0);
+  await gravou(servidor.from('aniversariantes').delete().like('nome', `P_ ${marca}`));
 });
 
 passo('Quem edita só visitantes vê o resto sem botões', async () => {

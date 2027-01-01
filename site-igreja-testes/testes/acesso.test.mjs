@@ -39,7 +39,7 @@ test('O primeiro usuário vira administrador e os seguintes nascem sem acesso', 
 });
 
 test('Só administradores cuidam dos usuários', async () => {
-  const novo = { nome: 'Intruso', email: `${randomUUID()}@teste.org`, senha: 'provisoria1', papel: 'membro', permissoes: [] };
+  const novo = { nome: 'Intruso', email: `${randomUUID()}@teste.org`, papel: 'membro', permissoes: [] };
   assert.equal((await pedir('POST', '/api/usuarios', null, novo)).status, 401);
   assert.equal((await pedir('POST', '/api/usuarios', membro.token, novo)).status, 403);
   assert.equal((await pedir('PATCH', `/api/usuarios/${ela.id}`, membro.token, { ...novo, papel: 'admin', ativo: true })).status, 403);
@@ -57,18 +57,78 @@ test('O membro vê só o próprio perfil, e da equipe só os nomes', async () =>
 });
 
 test('Criar usuário confere os dados', async () => {
-  const base = { nome: 'Pessoa Nova', email: `${randomUUID()}@Teste.org`, senha: 'provisoria1', papel: 'membro', permissoes: ['escalas.criar', 'escalas.criar'] };
+  const base = { nome: 'Pessoa Nova', email: `${randomUUID()}@Teste.org`, papel: 'membro', permissoes: ['escalas.criar', 'escalas.criar'] };
   const { status, dados } = await pedir('POST', '/api/usuarios', admin.token, base);
   assert.equal(status, 201);
   assert.deepEqual([dados.ativo, dados.trocar_senha, dados.permissoes, dados.email], [true, true, ['escalas.criar'], base.email.toLowerCase()]);
   // O administrador já pode tudo: se um dia voltar a ser membro, começa sem nenhuma permissão.
-  const promovido = await pedir('PATCH', `/api/usuarios/${dados.id}`, admin.token, { ...base, senha: '', ativo: true, papel: 'admin' });
+  const promovido = await pedir('PATCH', `/api/usuarios/${dados.id}`, admin.token, { ...base, ativo: true, papel: 'admin' });
   assert.deepEqual([promovido.dados.papel, promovido.dados.permissoes], ['admin', []]);
-  assert.equal((await pedir('POST', '/api/usuarios', admin.token, base)).dados.erro, 'Já existe um usuário com este e-mail.');
-  for (const errado of [{ senha: '123' }, { permissoes: ['cofre.criar'] }, { permissoes: ['escalas'] }, { permissoes: undefined }, { papel: 'dono' }, { email: 'sem-arroba' }, { nome: ' ' }]) {
+  assert.equal((await pedir('POST', '/api/usuarios', admin.token, base)).dados.erro, 'Já existe alguém com este usuário ou e-mail.');
+  for (const errado of [{ permissoes: ['cofre.criar'] }, { permissoes: ['escalas'] }, { permissoes: undefined }, { papel: 'dono' }, { email: 'com espaço' }, { email: 'ab' }, { email: 'x@semponto' }, { email: undefined }, { nome: ' ' }]) {
     const r = await pedir('POST', '/api/usuarios', admin.token, { ...base, email: `${randomUUID()}@teste.org`, ...errado });
     assert.equal(r.status, 400, JSON.stringify(errado));
   }
+  assert.equal((await pedir('DELETE', `/api/usuarios/${dados.id}`, admin.token)).status, 200);
+});
+
+const definir = (codigo, senha) => pedir('POST', '/api/convite/senha', null, { codigo, senha });
+const GASTO = 'Este link já foi usado ou venceu. Se você já criou a senha, entre com ela. Se não, peça outro link a um administrador.';
+test('O link do convite define a senha uma vez só', async () => {
+  const base = { nome: 'Convidada do Acesso', email: `convidada.${randomUUID().slice(0, 6)}`, papel: 'membro', permissoes: [] };
+  const { dados } = await pedir('POST', '/api/usuarios', admin.token, base);
+  const ver = (codigo) => pedir('POST', '/api/convite', null, { codigo });
+  assert.deepEqual((await ver(dados.convite)).dados, { nome: base.nome, email: dados.email });
+  const outro = dados.convite.slice(0, -1) + (dados.convite.endsWith('0') ? '1' : '0');
+  for (const codigo of [outro, dados.convite.slice(0, 32), randomUUID().replaceAll('-', '') + dados.convite.slice(32), '', undefined, { a: 1 }]) {
+    assert.deepEqual(await ver(codigo), { status: 410, dados: { erro: GASTO } });
+    assert.equal((await definir(codigo, 'senha-de-fora')).status, 410);
+  }
+  assert.equal((await definir(dados.convite, 'curta')).status, 400);
+  assert.equal((await definir(dados.convite, 'minha-senha-1')).status, 200, 'uma senha recusada não gasta o link');
+  assert.equal((await definir(dados.convite, 'minha-senha-2')).dados.erro, GASTO);
+  const cliente = await entrarComo(dados.email, 'minha-senha-1');
+  assert.equal((await gravou(cliente.from('perfis').select('trocar_senha')))[0].trocar_senha, false);
+
+  // Um link novo derruba a senha e o link anterior; trocar a senha por dentro do site derruba o link.
+  const redefinir = (corpo = {}) => pedir('POST', `/api/usuarios/${dados.id}/senha`, admin.token, corpo);
+  const primeiro = (await redefinir()).dados;
+  assert.equal(primeiro.trocar_senha, true);
+  await assert.rejects(entrarComo(dados.email, 'minha-senha-1'));
+  const segundo = (await redefinir()).dados;
+  assert.equal((await ver(primeiro.convite)).status, 410);
+  await gravou(servidor.from('perfis').update({ ativo: false }).eq('id', dados.id).select());
+  assert.equal((await definir(segundo.convite, 'minha-senha-3')).status, 403, 'quem foi desativado não entra pelo link');
+  await gravou(servidor.from('perfis').update({ ativo: true }).eq('id', dados.id).select());
+  await servidor.auth.admin.updateUserById(dados.id, { password: 'minha-senha-3' });
+  const token = await tokenDe(await entrarComo(dados.email, 'minha-senha-3'));
+  assert.equal((await pedir('POST', '/api/minha-senha', token, { atual: 'minha-senha-3', nova: 'minha-senha-4' })).status, 200);
+  assert.equal((await ver(segundo.convite)).status, 410);
+
+  // Depois do prazo, não vale mais.
+  const ultimo = (await redefinir()).dados.convite;
+  const { data: { user } } = await servidor.auth.admin.getUserById(dados.id);
+  await servidor.auth.admin.updateUserById(dados.id, { app_metadata: { convite: { ...user.app_metadata.convite, ate: new Date(Date.now() - 1000).toISOString() } } });
+  assert.equal((await ver(ultimo)).status, 410);
+  assert.equal((await pedir('DELETE', `/api/usuarios/${dados.id}`, admin.token)).status, 200);
+  assert.equal((await ver(ultimo)).status, 410);
+});
+
+test('Entra com usuário, sem ter e-mail', async () => {
+  const usuario = `joao.${randomUUID().slice(0, 6)}`;
+  const base = { nome: 'João Usuário', email: usuario.replace('joao', 'João'), papel: 'membro', permissoes: [] };
+  const { status, dados } = await pedir('POST', '/api/usuarios', admin.token, base);
+  assert.deepEqual([status, dados.email], [201, `${usuario}@usuario.invalid`]);
+  assert.equal((await pedir('POST', '/api/usuarios', admin.token, { ...base, email: usuario })).status, 409, 'com ou sem acento é o mesmo usuário');
+  await definir(dados.convite, 'minha-senha-1');
+  await entrarComo(dados.email, 'minha-senha-1');
+
+  const novo = `${usuario}.novo`;
+  const mudou = await pedir('PATCH', `/api/usuarios/${dados.id}`, admin.token, { ...base, ativo: true, email: novo });
+  assert.deepEqual([mudou.status, mudou.dados.email, mudou.dados.convite], [200, `${novo}@usuario.invalid`, undefined]);
+  await entrarComo(`${novo}@usuario.invalid`, 'minha-senha-1');
+  await assert.rejects(entrarComo(dados.email, 'minha-senha-1'), 'o usuário antigo não entra mais');
+  assert.equal((await pedir('PATCH', `/api/usuarios/${dados.id}`, admin.token, { ...base, ativo: true, email: eu.email })).status, 409);
   assert.equal((await pedir('DELETE', `/api/usuarios/${dados.id}`, admin.token)).status, 200);
 });
 
@@ -196,13 +256,25 @@ test('Senhas: troca pela pessoa e senha nova pelo administrador', async () => {
   assert.equal((await gravou(cliente.from('perfis').select('trocar_senha')))[0].trocar_senha, false);
 
   const mudar = (corpo) => pedir('PATCH', `/api/usuarios/${pessoa.id}`, admin.token, { nome: pessoa.nome, papel: 'membro', permissoes: [], ativo: true, ...corpo });
-  assert.equal((await mudar({ senha: 'provisoria2' })).dados.trocar_senha, true);
-  const comNova = await entrarComo(pessoa.email, 'provisoria2');
+  const redefinir = (corpo, quem = admin.token, id = pessoa.id) => pedir('POST', `/api/usuarios/${id}/senha`, quem, corpo);
+  const { convite } = (await redefinir({})).dados;
+  // Uma senha provisória no lugar do link: o link deixa de valer e o site pede outra senha.
+  assert.equal((await redefinir({ senha: 'curta' })).status, 400);
+  const provisoria = (await redefinir({ senha: 'provisoria2' })).dados;
+  assert.deepEqual([provisoria.trocar_senha, provisoria.convite], [true, undefined]);
+  assert.equal((await definir(convite, 'outra-senha-2')).status, 410);
+  const comProvisoria = await tokenDe(await entrarComo(pessoa.email, 'provisoria2'));
+  assert.equal((await redefinir({}, comProvisoria)).status, 403, 'só administrador');
+  assert.equal((await redefinir({}, null)).status, 401);
+  assert.equal((await redefinir({}, admin.token, eu.id)).status, 400, 'a própria é em Minha conta');
+  assert.equal((await redefinir({}, admin.token, randomUUID())).status, 404);
+  assert.equal((await pedir('POST', '/api/minha-senha', comProvisoria, { atual: 'provisoria2', nova: 'outra-senha-2' })).status, 200);
+  const comNova = await entrarComo(pessoa.email, 'outra-senha-2');
   assert.ok((await gravou(comNova.from('eventos').select('id').limit(1))).length);
   // Desativar corta o acesso na hora, mesmo com a sessão aberta.
   assert.equal((await mudar({ ativo: false })).status, 200);
   assert.deepEqual(await gravou(comNova.from('eventos').select('id').limit(1)), []);
-  assert.equal((await pedir('POST', '/api/minha-senha', await tokenDe(comNova), { atual: 'provisoria2', nova: 'outra-senha' })).status, 403);
+  assert.equal((await pedir('POST', '/api/minha-senha', await tokenDe(comNova), { atual: 'outra-senha-2', nova: 'outra-senha-3' })).status, 403);
 });
 
 test('O administrador não perde o próprio acesso sem querer', async () => {

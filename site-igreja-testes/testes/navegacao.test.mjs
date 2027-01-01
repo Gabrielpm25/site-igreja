@@ -62,11 +62,19 @@ passo('Voltar: da primeira tela, com a página na mesma altura e com janela aber
   assert.equal(await p.evaluate(() => scrollY), 0);
   await redesenhou(p, () => p.click('.voltar'));
   assert.equal(await p.evaluate(() => scrollY), 900);
+  // O voltar do próprio celular faz o mesmo, e uma tela nova abre no alto.
+  await redesenhou(p, () => alvo.evaluate((a) => a.click()));
+  assert.equal(await p.evaluate(() => scrollY), 0);
+  await redesenhou(p, () => p.goBack());
+  assert.equal(await p.evaluate(() => scrollY), 900);
+  await redesenhou(p, () => p.click('nav a:text("Liturgia")'));
+  assert.equal(await p.evaluate(() => scrollY), 0);
+  await redesenhou(p, () => p.click('nav a:text("Escalas")'));
 
   await redesenhou(p, () => p.click('.programa a >> nth=0'));
   await abrirJanela(p, '[data-editar]');
   await redesenhou(p, () => p.goBack());
-  assert.equal(await quantos(p, 'dialog'), 0, 'a janela não fica por cima da outra tela');
+  assert.equal(await quantos(p, 'dialog[open]'), 0, 'a janela não fica por cima da outra tela');
 });
 
 passo('Quem abre um evento pelo endereço volta para a agenda', async () => {

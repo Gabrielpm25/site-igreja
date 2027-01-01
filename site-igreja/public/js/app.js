@@ -1,8 +1,9 @@
 // Menu, navegação e controle de quem está conectado.
-import { html, enviarFormulario, explicar } from './base.js';
+import { html, avisar, enviarFormulario, explicar, hoje, primeiroNome } from './base.js';
 import { icone } from './icones.js';
 import { capa } from './pecas.js';
-import { conectar, consultar, criarPrimeiroAcesso, entrar, sair, meuPerfil } from './dados.js';
+import { ehUsuario, mostrarLogin } from './login.js';
+import { conectar, consultar, criarPrimeiroAcesso, entrar, sair, meuPerfil, usarConvite, verConvite } from './dados.js';
 import * as inicio from './telas/inicio.js';
 import * as agenda from './telas/agenda.js';
 import * as tags from './telas/tags.js';
@@ -44,7 +45,8 @@ let local = false; // o site aberto no próprio computador, sem o painel do Supa
 let enderecoAberto = null;
 let enderecoAnterior = null;
 let alturaAnterior = 0; // onde a tela anterior estava rolada
-let voltando = false;
+let diaAberto = ''; // em que dia a tela foi desenhada
+let convidando = false; // a tela do convite está no lugar do site
 let abertura = 0; // descarta a resposta de uma tela que a pessoa já deixou
 
 // Antes de entrar: a marca de um lado e um formulário do outro.
@@ -58,14 +60,15 @@ function telaEntrada(titulo, campos, enviar) {
   const form = app.querySelector('form');
   enviarFormulario(form, async () => {
     await enviar(form);
-    await iniciar();
+    await iniciar(undefined, true);
   });
 }
 
 const telaPrimeiroAcesso = () => telaEntrada('Primeiro acesso', html`
       <p>Crie o seu usuário. Ele será o administrador do site.</p>
       <label>Nome<input name="nome" autocomplete="name" autocapitalize="words" maxlength="120" required data-falta="Informe o seu nome."></label>
-      <label>E-mail<input name="email" type="email" autocomplete="username" required data-falta="Informe o seu e-mail."></label>
+      <label>Usuário ou e-mail<input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email"
+        required data-falta="Escolha um usuário ou informe o seu e-mail."></label>
       <label>Senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required
         data-falta="Crie uma senha com pelo menos 8 caracteres."></label>
       <p class="erro" role="alert" hidden></p>
@@ -73,8 +76,9 @@ const telaPrimeiroAcesso = () => telaEntrada('Primeiro acesso', html`
   (form) => criarPrimeiroAcesso({ nome: form.nome.value.trim(), email: form.email.value.trim(), senha: form.senha.value }));
 
 const telaLogin = (mensagem = '') => telaEntrada('Entrar', html`
-      <label>E-mail
-        <input name="email" type="email" autocomplete="username" required data-falta="Informe o seu e-mail."></label>
+      <label>Usuário ou e-mail
+        <input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email"
+          required data-falta="Informe o seu usuário ou e-mail."></label>
       <label>Senha
         <input name="senha" type="password" autocomplete="current-password" required data-falta="Informe a sua senha."></label>
       <p class="erro" role="alert" ${mensagem ? '' : 'hidden'}>${mensagem}</p>
@@ -82,6 +86,61 @@ const telaLogin = (mensagem = '') => telaEntrada('Entrar', html`
       <p class="dica">Esqueceu a senha? Fale com um administrador.${local
         && ' Se o administrador é você, abra o “Esqueci a senha” na pasta do site.'}</p>`,
   (form) => entrar(form.email.value.trim(), form.senha.value));
+
+// O link que o administrador manda a quem criou: #/convite/código. A pessoa define a senha e já entra.
+const codigoDoConvite = () => /^#\/convite\/(\w+)$/.exec(location.hash)?.[1];
+async function telaConvite(codigo) {
+  convidando = true;
+  perfil = null; // neste aparelho pode haver outra pessoa conectada
+  const vez = ++abertura;
+  let pessoa;
+  let motivo;
+  try {
+    pessoa = await verConvite(codigo);
+  } catch (erro) {
+    motivo = { texto: explicar(erro), passageiro: ![403, 410].includes(erro.status) };
+  }
+  if (vez !== abertura) return; // a pessoa já saiu do link
+  if (motivo?.passageiro) {
+    telaEntrada('Crie a sua senha', html`<p class="erro" role="alert">${motivo.texto}</p>
+      <button type="button" class="botao">Tentar de novo</button>`);
+    app.querySelector('button').addEventListener('click', () => telaConvite(codigo));
+    return;
+  }
+  if (motivo) {
+    // Quem já criou a senha costuma tocar de novo no mesmo link, só para abrir o site.
+    deixarConvite();
+    const conectado = await meuPerfil().catch(() => null);
+    if (!conectado) return telaLogin(motivo.texto);
+    await iniciar(conectado);
+    return avisar(motivo.texto);
+  }
+  telaEntrada('Crie a sua senha', html`
+      <p>Olá, ${primeiroNome(pessoa.nome)}! Você vai entrar no site com ${ehUsuario(pessoa.email) ? 'o usuário' : 'o e-mail'}
+        <strong>${mostrarLogin(pessoa.email)}</strong> e a senha que escolher agora.</p>
+      <input autocomplete="username" value="${mostrarLogin(pessoa.email)}" hidden>
+      <label>Senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required
+        aria-describedby="regra" data-falta="Crie uma senha com pelo menos 8 caracteres."></label>
+      <p class="dica" id="regra">Pelo menos 8 caracteres.</p>
+      <label>Repita a senha<input name="repetida" type="password" autocomplete="new-password" required
+        data-falta="Repita a senha."></label>
+      <p class="erro" role="alert" hidden></p>
+      <button class="botao">Salvar e entrar</button>`,
+  async (form) => {
+    if (form.senha.value !== form.repetida.value) throw new Error('As duas senhas não são iguais.');
+    await usarConvite(codigo, pessoa.email, form.senha.value);
+    deixarConvite();
+  });
+}
+// O código sai do endereço e do histórico do navegador: ele só serve uma vez.
+function deixarConvite(depois) {
+  convidando = false;
+  abertura++;
+  enderecoAberto = null;
+  enderecoAnterior = null;
+  history.replaceState(null, '', '#/inicio');
+  depois?.();
+}
 
 function moldura() {
   const itens = TELAS.filter((t) => !t.menu && (!t.soAdmin || perfil.papel === 'admin'));
@@ -123,11 +182,11 @@ async function avisarBackup() {
 // Volta para a tela de onde a pessoa veio, na mesma altura; sem uma, abre a agenda.
 function voltar() {
   if (enderecoAnterior === null) { location.hash = '#/agenda'; return; }
-  voltando = true;
   history.back();
 }
 
-async function abrirTela() {
+// `virada`: o dia mudou com o site aberto. Sem internet, a tela de ontem continua à vista.
+async function abrirTela({ virada = false } = {}) {
   if (!perfil) return;
   const endereco = location.hash;
   const [rota, parametro = ''] = endereco.replace(/^#\/?/, '').split('/');
@@ -138,6 +197,7 @@ async function abrirTela() {
   if (!item) { location.replace('#/inicio'); return; }
 
   const vez = ++abertura;
+  diaAberto = hoje();
   const mudou = endereco !== enderecoAberto;
   const altura = window.scrollY;
   document.title = `${item.nome} | ASDMR`;
@@ -154,11 +214,18 @@ async function abrirTela() {
   // O perfil vem junto: uma permissão dada ou retirada já vale nesta tela, sem entrar de novo.
   const lendo = meuPerfil().catch(() => perfil);
   try {
-    await item.tela.montar(area, { perfil, parametro, recarregar: abrirTela, avisarBackup, voltar });
+    await item.tela.montar(area, { perfil, parametro, recarregar: () => abrirTela(), avisarBackup, voltar });
   } catch (erro) {
+    if (virada) {
+      clearTimeout(demora);
+      if (vez !== abertura) return;
+      tela.removeAttribute('aria-busy');
+      diaAberto = ''; // tenta de novo quando a pessoa voltar ao site
+      return;
+    }
     area.innerHTML = html`${capa({ titulo: item.nome })}<div class="corpo"><p class="erro">${explicar(erro)}</p>
       <button type="button" class="botao simples">Tentar de novo</button></div>`;
-    area.querySelector('button').addEventListener('click', abrirTela);
+    area.querySelector('button').addEventListener('click', () => abrirTela());
   }
   const agora = await lendo;
   clearTimeout(demora);
@@ -166,21 +233,33 @@ async function abrirTela() {
   if (JSON.stringify(agora) !== JSON.stringify(perfil)) { await iniciar(agora); return; }
   tela.removeAttribute('aria-busy');
   tela.replaceChildren(area);
-  if (!mudou) return;
-  window.scrollTo(0, voltando ? alturaAnterior : 0);
-  voltando = false;
+  requestAnimationFrame(() => area.querySelector('[data-destino]')?.scrollIntoView());
+  if (!mudou) {
+    // O botão que tinha o foco foi redesenhado: quem usa o teclado continua no conteúdo.
+    if (document.activeElement === document.body) tela.focus({ preventScroll: true });
+    return;
+  }
+  // Ao voltar, pelo botão da tela ou pelo do celular, a lista fica onde estava. Um endereço novo
+  // ainda não tem a marca e abre no alto.
+  window.scrollTo(0, history.state?.vista && endereco === enderecoAnterior ? alturaAnterior : 0);
+  history.replaceState({ vista: true }, '');
   alturaAnterior = altura;
   enderecoAnterior = enderecoAberto;
   enderecoAberto = endereco;
 }
 
-// `lido` é o perfil, quando quem chama já o tem.
-async function iniciar(lido) {
+// `lido` é o perfil, quando quem chama já o tem. `entrou`: a pessoa acabou de digitar a senha.
+async function iniciar(lido, entrou = false) {
   perfil = lido ?? await meuPerfil();
   if (!perfil) return telaLogin();
   if (!perfil.ativo) {
     await sair();
     return telaLogin('Seu acesso está desativado. Fale com um administrador da igreja.');
+  }
+  // Redefinida com o site aberto neste aparelho: a senha nova vem do link ou do administrador.
+  if (perfil.trocar_senha && !entrou) {
+    await sair();
+    return telaLogin('A sua senha foi redefinida. Abra o link que você recebeu ou entre com a senha provisória.');
   }
   moldura();
   await abrirTela();
@@ -188,7 +267,17 @@ async function iniciar(lido) {
 
 // Sem isto, o "voltar" do celular mudaria a tela por trás de uma janela aberta.
 const fecharJanelas = () => { for (const d of document.querySelectorAll('dialog')) d.close(); };
-window.addEventListener('hashchange', () => { fecharJanelas(); abrirTela(); });
+window.addEventListener('hashchange', () => {
+  fecharJanelas();
+  const codigo = codigoDoConvite();
+  if (codigo) telaConvite(codigo);
+  else if (convidando) deixarConvite(() => iniciar().catch((erro) => telaLogin(explicar(erro))));
+  else abrirTela();
+});
+// O site que ficou aberto no celular de um dia para o outro mostra o dia certo.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && perfil && diaAberto !== hoje() && !document.querySelector('dialog, #tela form')) abrirTela({ virada: true });
+});
 
 try {
   const situacao = await conectar(() => {
@@ -206,6 +295,7 @@ try {
     document.body.insertAdjacentHTML('afterbegin', '<p class="reabrir" role="status">O site foi atualizado. Para terminar, feche a janela preta e abra o site de novo.</p>');
   }
   if (situacao.primeiro) telaPrimeiroAcesso();
+  else if (codigoDoConvite()) await telaConvite(codigoDoConvite());
   else await iniciar();
 } catch (erro) {
   app.innerHTML = html`<main>${capa({ titulo: 'O site não abriu' })}<div class="corpo"><p class="erro">${explicar(erro)}</p></div></main>`;

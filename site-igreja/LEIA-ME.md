@@ -38,6 +38,7 @@ O desenho da estrutura está no documento
 | `public/js/telas/escalas.js` | As abas Escalas e Liturgia, que são a mesma tela. |
 | `public/js/telas/montagem.js` | Montar e editar a escala e a liturgia, nessas abas e na página do evento. |
 | `public/js/dados.js` | Conversa com o Supabase e lista de áreas. |
+| `public/js/login.js` | Entrar com usuário ou e-mail: as regras, usadas pelas telas e pelo servidor. |
 | `public/js/base.js` | Janelas, formulários, datas e avisos. |
 | `public/js/pecas.js` | Peças que se repetem: capa colorida, folhinha da data, evento, escala e ordem do culto. |
 | `public/js/periodo.js` | Calendário para escolher um dia ou um período. |

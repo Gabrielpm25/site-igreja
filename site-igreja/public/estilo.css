@@ -56,6 +56,13 @@ select{appearance:none;padding-right:42px;text-overflow:ellipsis;background:#fff
   option:checked{background:var(--ceu);color:var(--noite);font-weight:600}
   option::checkmark{content:"";order:1;flex:none;width:8px;height:14px;margin:0 6px 4px;border:solid var(--azul);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 }
+/* O olho de mostrar a senha; riscado, ela está à vista */
+.senha{position:relative}
+.senha input:not([type=radio],[type=checkbox]){padding-right:58px}
+.senha input::-ms-reveal{display:none}
+.olho{position:absolute;right:4px;bottom:3px;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:8px;background:none;color:var(--azul);cursor:pointer}
+.olho:hover{background:var(--nevoa)}
+.olho[aria-pressed=true]::after{content:"";position:absolute;width:30px;height:2px;border-radius:2px;background:var(--azul);box-shadow:0 2px #fff;transform:rotate(45deg)}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0}
 legend{font-weight:600;font-size:17px;padding:0;margin-bottom:6px}
 .dupla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}

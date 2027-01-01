@@ -13,6 +13,20 @@ export const capa = ({ titulo, desenho, dados, acoes, antes, depois, cor = 'azul
 export const botaoIncluir = (texto) =>
   html`<button type="button" class="botao" data-incluir>${icone('incluir')}${texto}</button>`;
 
+// Campo de senha com o olho de mostrar o que foi digitado. `atributos` já vem escrito. O botão fica
+// fora do <label>, para o nome dele não entrar no nome do campo.
+export const campoSenha = (rotulo, atributos) => html`<div class="senha"><label>${rotulo}
+  <input type="password" autocapitalize="none" spellcheck="false" required ${atributos}></label>
+  <button type="button" class="olho" aria-label="Mostrar a senha" aria-pressed="false" title="Mostrar a senha">${icone('ver')}</button></div>`;
+export const ligarOlhos = (el) => el.addEventListener('click', (ev) => {
+  const olho = ev.target.closest('.olho');
+  if (!olho) return;
+  const mostra = olho.getAttribute('aria-pressed') === 'false';
+  olho.parentElement.querySelector('input').type = mostra ? 'text' : 'password';
+  olho.setAttribute('aria-pressed', String(mostra));
+  olho.title = mostra ? 'Esconder a senha' : 'Mostrar a senha';
+});
+
 export const campoBusca = (rotulo) => html`<label class="busca">${icone('buscar')}
   <input type="search" autocomplete="off" placeholder="${rotulo}" aria-label="${rotulo}"></label>`;
 

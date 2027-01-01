@@ -1,7 +1,7 @@
 // Menu, navegação e controle de quem está conectado.
 import { html, avisar, enviarFormulario, explicar, hoje, primeiroNome } from './base.js';
 import { icone } from './icones.js';
-import { capa } from './pecas.js';
+import { campoSenha, capa, ligarOlhos } from './pecas.js';
 import { ehUsuario, mostrarLogin } from './login.js';
 import { conectar, consultar, criarPrimeiroAcesso, entrar, sair, meuPerfil, usarConvite, verConvite } from './dados.js';
 import * as inicio from './telas/inicio.js';
@@ -40,6 +40,7 @@ const TELAS = [
 const NA_BARRA = 4;
 
 const app = document.getElementById('app');
+ligarOlhos(app);
 let perfil = null;
 let local = false; // o site aberto no próprio computador, sem o painel do Supabase
 let enderecoAberto = null;
@@ -69,8 +70,7 @@ const telaPrimeiroAcesso = () => telaEntrada('Primeiro acesso', html`
       <label>Nome<input name="nome" autocomplete="name" autocapitalize="words" maxlength="120" required data-falta="Informe o seu nome."></label>
       <label>Usuário ou e-mail<input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email"
         required data-falta="Escolha um usuário ou informe o seu e-mail."></label>
-      <label>Senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required
-        data-falta="Crie uma senha com pelo menos 8 caracteres."></label>
+      ${campoSenha('Senha', html`name="senha" autocomplete="new-password" minlength="8" data-falta="Crie uma senha com pelo menos 8 caracteres."`)}
       <p class="erro" role="alert" hidden></p>
       <button class="botao">Criar e entrar</button>`,
   (form) => criarPrimeiroAcesso({ nome: form.nome.value.trim(), email: form.email.value.trim(), senha: form.senha.value }));
@@ -79,8 +79,7 @@ const telaLogin = (mensagem = '') => telaEntrada('Entrar', html`
       <label>Usuário ou e-mail
         <input name="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email"
           required data-falta="Informe o seu usuário ou e-mail."></label>
-      <label>Senha
-        <input name="senha" type="password" autocomplete="current-password" required data-falta="Informe a sua senha."></label>
+      ${campoSenha('Senha', html`name="senha" autocomplete="current-password" data-falta="Informe a sua senha."`)}
       <p class="erro" role="alert" ${mensagem ? '' : 'hidden'}>${mensagem}</p>
       <button class="botao">Entrar</button>
       <p class="dica">Esqueceu a senha? Fale com um administrador.${local
@@ -119,11 +118,10 @@ async function telaConvite(codigo) {
       <p>Olá, ${primeiroNome(pessoa.nome)}! Você vai entrar no site com ${ehUsuario(pessoa.email) ? 'o usuário' : 'o e-mail'}
         <strong>${mostrarLogin(pessoa.email)}</strong> e a senha que escolher agora.</p>
       <input autocomplete="username" value="${mostrarLogin(pessoa.email)}" hidden>
-      <label>Senha<input name="senha" type="password" autocomplete="new-password" minlength="8" required
-        aria-describedby="regra" data-falta="Crie uma senha com pelo menos 8 caracteres."></label>
+      ${campoSenha('Senha', html`name="senha" autocomplete="new-password" minlength="8"
+        aria-describedby="regra" data-falta="Crie uma senha com pelo menos 8 caracteres."`)}
       <p class="dica" id="regra">Pelo menos 8 caracteres.</p>
-      <label>Repita a senha<input name="repetida" type="password" autocomplete="new-password" required
-        data-falta="Repita a senha."></label>
+      ${campoSenha('Repita a senha', html`name="repetida" autocomplete="new-password" data-falta="Repita a senha."`)}
       <p class="erro" role="alert" hidden></p>
       <button class="botao">Salvar e entrar</button>`,
   async (form) => {

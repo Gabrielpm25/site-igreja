@@ -73,6 +73,14 @@ passo('Pelo link, a pessoa cria a própria senha e já entra', async () => {
   assert.match(await texto(q, 'form p'), new RegExp(`^Olá, Bento! .*o e-mail ${email} e a senha`));
   await q.fill('[name=senha]', 'curta');
   await q.fill('[name=repetida]', 'curta');
+  // O olho mostra o que foi digitado, um campo de cada vez.
+  const tipos = () => q.locator('.senha input').evaluateAll((x) => x.map((i) => i.type));
+  assert.deepEqual(await tipos(), ['password', 'password']);
+  await q.getByRole('button', { name: 'Mostrar a senha' }).nth(1).click();
+  assert.deepEqual(await tipos(), ['password', 'text']);
+  assert.equal(await q.inputValue('[name=repetida]'), 'curta');
+  await q.getByRole('button', { name: 'Mostrar a senha' }).nth(1).click();
+  assert.deepEqual(await tipos(), ['password', 'password']);
   await q.click('form .botao');
   assert.equal(await texto(q, 'form .erro'), 'Crie uma senha com pelo menos 8 caracteres.');
   await q.fill('[name=senha]', 'minha-senha-9');

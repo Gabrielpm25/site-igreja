@@ -18,7 +18,7 @@ const arquivos = http.createServer(async (pedido, resposta) => {
     return;
   }
   resposta.setHeader('Content-Type', TIPOS[caminho.split('.').at(-1)]);
-  resposta.setHeader('Content-Security-Policy', "default-src 'self'");
+  resposta.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:");
   resposta.end(await readFile(PASTA + caminho));
 });
 let p;

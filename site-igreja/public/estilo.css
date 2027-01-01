@@ -40,8 +40,8 @@ label{display:grid;gap:6px;min-width:0;font-weight:600;font-size:17px}
 input:not([type=radio],[type=checkbox]),select,textarea{font:400 18px var(--texto);width:100%;min-width:0;min-height:54px;padding:10px 14px;border:2px solid #a9b6d1;border-radius:10px;background:#fff;color:var(--tinta)}
 input:not([type=radio],[type=checkbox]):focus,select:focus,textarea:focus{border-color:var(--azul)}
 ::placeholder{color:#6c778e;opacity:1}
-input::-webkit-calendar-picker-indicator{width:24px;height:24px;padding:0;background:url(/calendario.svg) center/contain no-repeat;cursor:pointer}
-input[type=time]::-webkit-calendar-picker-indicator{background-image:url(/relogio.svg)}
+input::-webkit-calendar-picker-indicator{width:24px;height:24px;padding:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f3999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 2.5V7M16 2.5V7'/%3E%3C/svg%3E") center/contain no-repeat;cursor:pointer}
+input[type=time]::-webkit-calendar-picker-indicator{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f3999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E")}
 /* As listas de escolher abrem no visual do site. O navegador que ainda não sabe fazer isso abre a dele, mas o campo fechado é igual. */
 select{appearance:none;padding-right:42px;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f3999' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") right 14px center/18px no-repeat}
 @supports (appearance:base-select){

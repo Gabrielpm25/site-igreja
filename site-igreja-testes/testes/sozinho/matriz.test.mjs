@@ -99,8 +99,8 @@ test('Quem tem todas as permissões ainda não é administrador', async (t) => {
     assert.deepEqual((await gravou(cliente.from('perfis').select('id'))).map((p) => p.id), [pessoa.id], 'vê só o próprio perfil');
   });
   await t.test('não cuida de usuários nem das configurações', async () => {
-    const novo = { nome: 'Intruso', email: `${randomUUID()}@teste.org`, senha: 'provisoria1', papel: 'admin', permissoes: [], ativo: true };
-    for (const [metodo, caminho, corpo] of [['POST', 'usuarios', novo], ['PATCH', `usuarios/${pessoa.id}`, novo], ['PATCH', `usuarios/${outra.id}`, novo], ['DELETE', `usuarios/${outra.id}`],
+    const novo = { nome: 'Intruso', email: `${randomUUID()}@teste.org`, papel: 'admin', permissoes: [], ativo: true };
+    for (const [metodo, caminho, corpo] of [['POST', 'usuarios', novo], ['PATCH', `usuarios/${pessoa.id}`, novo], ['PATCH', `usuarios/${outra.id}`, novo], ['DELETE', `usuarios/${outra.id}`], ['POST', `usuarios/${outra.id}/senha`, {}],
       ['GET', 'configuracoes/'], ['GET', 'configuracoes/programa'], ['POST', 'configuracoes/programa'], ['PUT', 'configuracoes/holyrics', { porta: 1, token: 'x' }], ['GET', 'configuracoes/backup'], ['PUT', 'configuracoes/backup', {}]]) {
       assert.equal((await pedir(metodo, `/api/${caminho}`, token, corpo)).status, 403, `${metodo} ${caminho}`);
     }
@@ -148,13 +148,13 @@ test('O que é retirado para de valer na hora, com a pessoa ainda conectada', as
   assert.deepEqual([await servidorDoSite(), await le()], [401, false]);
 });
 
-test('Uma senha provisória nova encerra a entrada que estava aberta em outro aparelho', async () => {
+test('Um link para outra senha encerra a entrada que estava aberta em outro aparelho', async () => {
   const admin = await criarPessoa('Matriz Admin', { papel: 'admin' });
   const pessoa = await criarPessoa('Matriz Aparelho');
   const perdido = await entrarComo(pessoa.email);
   const token = (await (await entrarComo(admin.email)).auth.getSession()).data.session.access_token;
   assert.ok(!(await perdido.auth.refreshSession()).error, 'antes, a entrada se renova');
-  const r = await pedir('PATCH', `/api/usuarios/${pessoa.id}`, token, { nome: pessoa.nome, papel: 'membro', permissoes: [], ativo: true, senha: 'provisoria9' });
+  const r = await pedir('POST', `/api/usuarios/${pessoa.id}/senha`, token, {});
   assert.equal(r.status, 200);
   assert.ok((await perdido.auth.refreshSession()).error, 'depois, não se renova mais');
   await assert.rejects(entrarComo(pessoa.email, SENHA), 'a senha antiga não entra');

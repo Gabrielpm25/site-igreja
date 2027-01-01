@@ -13,6 +13,7 @@ import site from '../src/servidor.js';
 import { comoServidor, registrar } from '../src/comum.js';
 import { chaveDe, fazerBackup } from '../src/configuracoes.js';
 import { abrirSupabase } from './supabase.js';
+import { mostrarLogin } from '../public/js/login.js';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLICO = path.join(RAIZ, 'public');
@@ -33,7 +34,7 @@ const lerSeHouver = (arquivo) => readFile(arquivo, 'utf8').catch(() => null);
 // As telas são lidas a cada pedido, mas estes arquivos só ao abrir. Se um deles muda depois, o site
 // pede para ser aberto de novo: até lá, as regras do banco e do servidor são as antigas.
 const lerPrograma = async () => (await Promise.all(['src/servidor.js', 'src/configuracoes.js', 'src/comum.js',
-  'local/servidor.js', 'local/supabase.js', 'supabase/banco.sql'].map((arquivo) => lerSeHouver(path.join(RAIZ, arquivo))))).join('');
+  'public/js/login.js', 'local/servidor.js', 'local/supabase.js', 'supabase/banco.sql'].map((arquivo) => lerSeHouver(path.join(RAIZ, arquivo))))).join('');
 const aoAbrir = await lerPrograma();
 
 // As chaves nascem na primeira vez e ficam só neste computador.
@@ -147,7 +148,7 @@ async function senhaNova(env) {
   const administradores = await comoServidor(env, '/rest/v1/perfis?papel=eq.admin&ativo=is.true&select=id,nome,email&order=nome');
   if (!administradores.length) return console.log(' O site ainda não tem usuários. Crie o primeiro na página que vai abrir.\n');
   console.log(' Quem esqueceu a senha?\n');
-  administradores.forEach((p, i) => console.log(`  ${i + 1}. ${p.nome}, ${p.email}`));
+  administradores.forEach((p, i) => console.log(`  ${i + 1}. ${p.nome}, ${mostrarLogin(p.email)}`));
   const teclado = createInterface({ input: process.stdin, output: process.stdout });
   let pessoa;
   while (!pessoa) pessoa = administradores[await teclado.question('\n Digite o número e aperte Enter: ') - 1];
@@ -158,7 +159,7 @@ async function senhaNova(env) {
   await comoServidor(env, `/rest/v1/perfis?id=eq.${pessoa.id}`, { metodo: 'PATCH', corpo: { trocar_senha: true } });
   await registrar(env, { id: null, nome: 'Computador do site' }, 'alterou', 'usuarios', `${pessoa.nome}, senha nova`);
   console.log(`\n Senha provisória: ${senha}\n`);
-  console.log(` Entre no site com o e-mail ${pessoa.email} e esta senha.\n Ele pede na hora uma senha só sua.\n`);
+  console.log(` Entre no site com ${mostrarLogin(pessoa.email)} e esta senha.\n Ele pede na hora uma senha só sua.\n`);
 }
 
 const esqueceu = process.argv[2] === 'senha';

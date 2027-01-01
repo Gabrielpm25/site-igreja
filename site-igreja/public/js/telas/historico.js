@@ -24,7 +24,7 @@ function agrupar(linhas) {
 const lista = (itens) => html`<ul>${itens.map((i) => html`<li>${i}</li>`)}</ul>`;
 const linha = (g) => html`<li><span class="simbolo">${icone(g.area)}</span>
   <div><p><strong>${g.quem}</strong> ${g.acao} ${g.acao === 'excluiu' ? 'de' : 'em'} ${nomeArea(g.area)}</p>${lista(g.itens.slice(0, A_VISTA))}
-    ${g.itens.length > A_VISTA && html`<details><summary>Mais ${g.itens.length - A_VISTA}</summary>${lista(g.itens.slice(A_VISTA))}</details>`}</div>
+    ${g.itens.length > A_VISTA && html`<details class="dobra"><summary><span class="fechada">Mais ${g.itens.length - A_VISTA}</span><span class="aberta">Mostrar menos</span>${icone('proximo')}</summary>${lista(g.itens.slice(A_VISTA))}</details>`}</div>
   <time datetime="${g.quando}">${hora(g.quando)}</time></li>`;
 
 export async function montar(el) {

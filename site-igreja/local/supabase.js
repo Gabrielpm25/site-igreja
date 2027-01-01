@@ -33,6 +33,7 @@ create table if not exists auth.users (
   raw_user_meta_data jsonb not null default '{}',
   created_at timestamptz not null default now()
 );
+alter table auth.users add column if not exists raw_app_meta_data jsonb not null default '{}';
 create table if not exists auth.entradas (
   token text primary key,
   usuario uuid not null references auth.users (id) on delete cascade
@@ -213,7 +214,7 @@ export async function abrirSupabase({ pasta, sql, chaves }) {
 
   const comoUsuario = (u) => ({
     id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, email_confirmed_at: u.created_at,
-    created_at: u.created_at, app_metadata: {}, user_metadata: u.raw_user_meta_data, identities: [],
+    created_at: u.created_at, app_metadata: u.raw_app_meta_data, user_metadata: u.raw_user_meta_data, identities: [],
   });
   const acharUsuario = async (coluna, procurado) =>
     (await banco.query(`select * from auth.users where ${coluna} = $1`, [procurado])).rows[0];
@@ -236,14 +237,21 @@ export async function abrirSupabase({ pasta, sql, chaves }) {
         const email = corpo.email.trim().toLowerCase();
         if (await acharUsuario('email', email)) throw new Falha(422, 'email_exists', 'e-mail já cadastrado');
         const { rows: [novo] } = await banco.query(
-          'insert into auth.users (email, senha, raw_user_meta_data) values ($1, $2, $3) returning *',
-          [email, await protegerSenha(corpo.password), corpo.user_metadata ?? {}]);
+          'insert into auth.users (email, senha, raw_user_meta_data, raw_app_meta_data) values ($1, $2, $3, $4) returning *',
+          [email, await protegerSenha(corpo.password), corpo.user_metadata ?? {}, corpo.app_metadata ?? {}]);
         return [200, JSON.stringify(comoUsuario(novo))];
       }
       if (!id || !await acharUsuario('id', id)) throw new Falha(404, 'user_not_found', 'usuário não encontrado');
       if (metodo === 'PUT') {
-        await banco.query('update auth.users set senha = $2 where id = $1', [id, await protegerSenha(corpo.password)]);
-        await banco.query('delete from auth.entradas where usuario = $1', [id]); // a senha nova encerra as entradas antigas
+        // Junta ao que já havia; um valor nulo retira a chave.
+        if (corpo.app_metadata) {
+          await banco.query('update auth.users set raw_app_meta_data = jsonb_strip_nulls(raw_app_meta_data || $2) where id = $1', [id, corpo.app_metadata]);
+        }
+        if (corpo.email) await banco.query('update auth.users set email = $2 where id = $1', [id, corpo.email]);
+        if (corpo.password) {
+          await banco.query('update auth.users set senha = $2 where id = $1', [id, await protegerSenha(corpo.password)]);
+          await banco.query('delete from auth.entradas where usuario = $1', [id]); // a senha nova encerra as entradas antigas
+        }
       }
       if (metodo === 'DELETE') await banco.query('delete from auth.users where id = $1', [id]);
       return [200, JSON.stringify(metodo === 'DELETE' ? {} : comoUsuario(await acharUsuario('id', id)))];

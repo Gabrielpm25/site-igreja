@@ -1,6 +1,6 @@
 import { html, avisar, janela, opcoes, MESES, SEMANA, paraData, paraIso, hoje, dataLonga, horaCurta } from '../base.js';
 import { icone } from '../icones.js';
-import { consultarTudo, gravar, pode } from '../dados.js';
+import { consultar, consultarTudo, gravar, pode } from '../dados.js';
 import { capa, classeCor, programa } from '../pecas.js';
 import { buscarTags } from './tags.js';
 
@@ -116,8 +116,17 @@ const alcance = (e, verbo) => e.serie && html`<fieldset><legend>${verbo}</legend
   <label class="opcao"><input type="radio" name="alcance" value="proximos"><span>Este e os próximos</span></label>
 </fieldset>`;
 
-export async function editar(e, recarregar) {
-  const tags = await buscarTags();
+// A página pode estar aberta há tempo: lê de novo, para não desfazer o que outra pessoa mudou.
+async function reler({ id }) {
+  const e = await consultar((b) => b.from('eventos').select('*').eq('id', id).maybeSingle());
+  if (!e) throw new Error('Este evento já foi excluído.');
+  return e;
+}
+
+export async function editar(aberto, recarregar) {
+  const endereco = location.hash;
+  const [tags, e] = await Promise.all([buscarTags(), reler(aberto)]);
+  if (location.hash !== endereco) return; // a pessoa já foi para outra tela
   janela({
     titulo: 'Editar evento',
     botao: 'Salvar alterações',
@@ -134,7 +143,10 @@ export async function editar(e, recarregar) {
   });
 }
 
-export function excluir(e) {
+export async function excluir(aberto) {
+  const endereco = location.hash;
+  const e = await reler(aberto);
+  if (location.hash !== endereco) return;
   janela({
     titulo: `Excluir ${e.titulo}?`,
     botao: 'Excluir evento',

@@ -1,5 +1,6 @@
 // Conversa com o Supabase e com o servidor do site.
 import { emLista } from './base.js';
+import { paraEmail } from './login.js';
 
 export const AREAS = [
   { id: 'agenda', nome: 'Agenda' },
@@ -88,14 +89,15 @@ export async function servidor(metodo, caminho, corpo) {
     throw new Error(SEM_INTERNET);
   }
   const dados = await resposta.json().catch(() => ({}));
-  if (!resposta.ok) throw new Error(dados.erro || 'O servidor não respondeu. Tente de novo.');
+  if (!resposta.ok) throw Object.assign(new Error(dados.erro || 'O servidor não respondeu. Tente de novo.'), { status: resposta.status });
   return dados;
 }
 
-export async function entrar(email, senha) {
-  const { error } = await banco.auth.signInWithPassword({ email, password: senha });
+// `login` é o usuário ou o e-mail.
+export async function entrar(login, senha) {
+  const { error } = await banco.auth.signInWithPassword({ email: paraEmail(login), password: senha });
   if (!error) return;
-  if (error.code === 'invalid_credentials') throw new Error('E-mail ou senha não conferem.');
+  if (error.code === 'invalid_credentials') throw new Error('Usuário ou senha não conferem.');
   if (error.status === 429) throw new Error('Muitas tentativas. Espere alguns minutos.');
   throw new Error('Não foi possível entrar. Confira a internet e tente de novo.');
 }
@@ -105,17 +107,33 @@ export async function criarPrimeiroAcesso({ nome, email, senha }) {
   await entrar(email, senha);
 }
 
+// O link que o administrador manda: diz de quem é e, com a senha escolhida, já entra.
+export const verConvite = (codigo) => servidor('POST', '/api/convite', { codigo });
+export async function usarConvite(codigo, email, senha) {
+  try {
+    await servidor('POST', '/api/convite/senha', { codigo, senha });
+  } catch (erro) {
+    if (erro.status !== 410) throw erro;
+    // A internet pode ter falhado depois de a senha ser salva: então ela já entra.
+    return entrar(email, senha).catch(() => { throw erro; });
+  }
+  await entrar(email, senha);
+}
+
 export const sair = () => banco.auth.signOut({ scope: 'local' });
 
 // Devolve null quando ninguém entrou.
 export async function meuPerfil() {
-  const { data } = await banco.auth.getSession();
+  if (!navigator.onLine) throw new Error(SEM_INTERNET);
+  const { data, error } = await banco.auth.getSession();
+  // Sem internet a entrada não se renova, mas continua valendo: não é caso de pedir a senha.
+  if (error?.name === 'AuthRetryableFetchError') throw new Error(SEM_INTERNET);
   if (!data.session) return null;
   return consultar((b) => b.from('perfis').select('*').eq('id', data.session.user.id).maybeSingle());
 }
 
-export async function trocarSenha(email, atual, nova) {
-  await servidor('POST', '/api/minha-senha', { atual, nova });
+export async function trocarSenha(atual, nova) {
+  const { email } = await servidor('POST', '/api/minha-senha', { atual, nova });
   // A troca encerra as sessões abertas, então entra de novo com a senha nova.
   await entrar(email, nova);
 }

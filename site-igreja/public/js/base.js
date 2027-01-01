@@ -29,6 +29,8 @@ let relogio;
 export function avisar(mensagem) {
   const el = document.getElementById('aviso');
   el.textContent = mensagem;
+  el.hidePopover?.();
+  el.showPopover?.(); // de novo, para ficar por cima de uma janela aberta
   el.classList.add('visivel');
   clearTimeout(relogio);
   relogio = setTimeout(() => el.classList.remove('visivel'), 4000);
@@ -53,8 +55,8 @@ export function janela({ titulo, corpo, botao, perigo = false, salvar, aoAbrir }
   el.innerHTML = html`<form novalidate>
     <h2 id="janela-titulo">${titulo}</h2>
     ${corpo}
-    <p class="erro" role="alert" hidden></p>
     <div class="acoes">
+      <p class="erro" role="alert" hidden></p>
       <button type="button" class="botao simples" data-fechar>${salvar ? 'Cancelar' : 'Fechar'}</button>
       ${salvar && html`<button class="botao ${perigo ? 'perigo' : ''}">${botao}</button>`}
     </div>

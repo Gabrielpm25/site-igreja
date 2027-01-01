@@ -132,6 +132,8 @@ async function salvarPasta(request, env, eu) {
   if (pasta && !completo) throw new Erro(400, 'Escreva o caminho completo da pasta, como C:\\Backup do site.');
   if (pasta && env.LOCAL) await guardarNaPasta(env, pasta);
   await guardar(env, 'programa', { pasta });
+  // O erro era da pasta antiga. A nova só é conferida quando o Preparar culto rodar.
+  if (!env.LOCAL) await guardar(env, 'backup', { falhas: { ...(await ler(env)).backup?.falhas, computador: null } });
   await registrar(env, eu, 'alterou', 'configuracoes', pasta ? `Backup no computador da mídia, em ${pasta}` : 'Backup no computador da mídia desligado');
   return json({ ok: true });
 }

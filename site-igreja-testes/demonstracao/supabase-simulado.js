@@ -233,22 +233,28 @@ export function responder(caminho, { method = 'GET', headers = {}, body } = {}) 
   const corpo = body ? JSON.parse(body) : {};
   if (caminho === '/api/minha-senha') {
     eu.trocar_senha = false;
-    return json({ ok: true });
+    return json({ email: eu.email });
   }
   if (caminho.startsWith('/api/configuracoes/')) return json(copia(configurar(eu, `${method} ${caminho.split('/')[3]}`, corpo)));
   const perfil = banco.perfis.find((p) => p.id === caminho.split('/')[3]);
-  const { senha, email = '', ...resto } = corpo;
+  if (caminho.endsWith('/senha')) {
+    perfil.trocar_senha = true;
+    registrar(eu, 'alterou', 'usuarios', `${perfil.nome}, senha nova`);
+    return json({ ...perfil, convite: corpo.senha ? undefined : 'demonstracao' });
+  }
+  const { email = '', ...resto } = corpo;
   if (method === 'POST') {
-    if (banco.perfis.some((p) => p.email === email.toLowerCase())) return json({ erro: 'Já existe um usuário com este e-mail.' }, 409);
+    if (banco.perfis.some((p) => p.email === email.toLowerCase())) return json({ erro: 'Já existe alguém com este usuário ou e-mail.' }, 409);
     const novo = { id: uuid(), ...resto, email: email.toLowerCase(), ativo: true, trocar_senha: true };
     banco.perfis.push(novo);
     registrar(eu, 'incluiu', 'usuarios', novo.nome);
-    return json(novo, 201);
+    return json({ ...novo, convite: 'demonstracao' }, 201);
   }
   if (method === 'PATCH') {
-    Object.assign(perfil, resto, senha ? { trocar_senha: true } : {});
+    if (email && banco.perfis.some((p) => p !== perfil && p.email === email)) return json({ erro: 'Já existe alguém com este usuário ou e-mail.' }, 409);
+    Object.assign(perfil, resto, email ? { email } : {});
     for (const l of [...banco.escalas, ...banco.liturgia]) if (l.perfil_id === perfil.id) l.responsavel = perfil.nome;
-    registrar(eu, 'alterou', 'usuarios', senha ? `${perfil.nome}, senha nova` : perfil.nome);
+    registrar(eu, 'alterou', 'usuarios', perfil.nome);
     return json(perfil);
   }
   banco.perfis = banco.perfis.filter((p) => p !== perfil);

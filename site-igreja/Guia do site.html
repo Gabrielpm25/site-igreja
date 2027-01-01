@@ -90,7 +90,7 @@ th:last-child,td:last-child{padding-right:0}
 <p class="marca">Guia do site</p>
 <ol>
 <li data-parte="1-como-funciona"><a href="#1-como-funciona">Como o site funciona</a>
-<ul><li><a href="#1-onde-cada-parte-fica">Onde cada parte fica</a></li><li><a href="#1-usar-neste-computador">Usar neste computador</a></li><li><a href="#1-o-caminho-de-uma-informação">O caminho de uma informação</a></li><li><a href="#1-as-áreas">As áreas</a></li><li><a href="#1-quem-pode-o-quê">Quem pode o quê</a></li><li><a href="#1-senha-esquecida">Senha esquecida</a></li><li><a href="#1-hinos-no-holyrics">Hinos no Holyrics</a></li><li><a href="#1-backup">Backup</a></li></ul></li>
+<ul><li><a href="#1-onde-cada-parte-fica">Onde cada parte fica</a></li><li><a href="#1-usar-neste-computador">Usar neste computador</a></li><li><a href="#1-o-caminho-de-uma-informação">O caminho de uma informação</a></li><li><a href="#1-as-áreas">As áreas</a></li><li><a href="#1-quem-pode-o-quê">Quem pode o quê</a></li><li><a href="#1-usuário-ou-e-mail">Usuário ou e-mail</a></li><li><a href="#1-senha-esquecida">Senha esquecida</a></li><li><a href="#1-hinos-no-holyrics">Hinos no Holyrics</a></li><li><a href="#1-backup">Backup</a></li></ul></li>
 <li data-parte="2-criar-o-banco"><a href="#2-criar-o-banco">Como o banco é criado</a>
 <ul><li><a href="#2-passo-a-passo">Passo a passo</a></li><li><a href="#2-conferir-se-deu-certo">Conferir se deu certo</a></li><li><a href="#2-o-que-cada-tabela-guarda">O que cada tabela guarda</a></li><li><a href="#2-como-o-banco-protege-os-dados">Como o banco protege os dados</a></li><li><a href="#2-mudar-o-banco-depois">Mudar o banco depois</a></li><li><a href="#2-levar-os-dados-deste-computador-para-a-internet">Levar os dados deste computador para a internet</a></li><li><a href="#2-limites-do-plano-grátis">Limites do plano grátis</a></li><li><a href="#2-se-o-único-administrador-esquecer-a-senha">Se o único administrador esquecer a senha</a></li></ul></li>
 <li data-parte="3-publicar"><a href="#3-publicar">Como o site é publicado</a>
@@ -161,7 +161,7 @@ novo. Até lá, valem as regras antigas.</p>
 <p>Não mexa na pasta <code>dados</code> com o site aberto.</p>
 <h2 id="1-o-caminho-de-uma-informação">O caminho de uma informação</h2>
 <ol>
-<li>A pessoa entra com o e-mail e a senha dela.</li>
+<li>A pessoa entra com o usuário ou o e-mail dela e a senha.</li>
 <li>A tela pede os dados ao banco, que confere quem é a pessoa e só responde se o acesso dela está ativo.</li>
 <li>Para criar, editar ou excluir, o banco confere a permissão de novo, a cada gravação.</li>
 <li>A mudança entra no histórico, com o nome de quem fez e o horário.</li>
@@ -217,6 +217,8 @@ secreta do banco. Essa chave nunca chega às telas.</p>
 <ul>
 <li>A escala e a liturgia são sempre de um evento da Agenda, então a data é cadastrada uma vez só. As
 duas podem ser montadas na página do evento ou nas abas Escalas e Liturgia.</li>
+<li>Escalas e Liturgia abrem nas próximas. Em Passadas ficam as que já aconteceram, da mais recente para a
+mais antiga. Em Escolher datas, dá para ver um dia, um período ou um mês inteiro.</li>
 <li>Quando a pessoa é escolhida na lista de nomes, o Início dela mostra &quot;Você está na escala&quot;.</li>
 <li>Um momento da liturgia sem pessoa usa o nome de quem está na mesma função da escala. A Mensagem usa
 o Pregador.</li>
@@ -237,6 +239,12 @@ permissão de criar na Agenda.</li>
 na próxima tela que ela abrir. Desativar um usuário corta o acesso dele do mesmo jeito.</li>
 <li>Só administradores cuidam de usuários, histórico, backup e Holyrics.</li>
 </ul>
+<h2 id="1-usuário-ou-e-mail">Usuário ou e-mail</h2>
+<p>O site não envia e-mails, então ninguém precisa ter um. Ao criar a pessoa em Usuários, o site sugere um
+usuário pelo nome, como <code>ana.souza</code>, e o administrador pode trocar por outro ou por um e-mail. A pessoa
+entra só com o que está cadastrado. Para mudar depois, o administrador edita o usuário.</p>
+<p>Ao criar a pessoa, o site mostra uma mensagem pronta para enviar a ela, com um link. Nele, a pessoa define
+a própria senha e já entra. O link vale por 7 dias e uma vez só. Se vencer, crie outro em Usuários.</p>
 <h2 id="1-senha-esquecida">Senha esquecida</h2>
 <div class="tabela"><table>
 <thead>
@@ -247,7 +255,7 @@ na próxima tela que ela abrir. Desativar um usuário corta o acesso dele do mes
 </thead>
 <tbody><tr>
 <td>Qualquer pessoa, quando há outro administrador</td>
-<td>Ele cria uma senha provisória em Usuários. Ao entrar, a pessoa escolhe a sua</td>
+<td>Em Usuários, ele toca no lápis da pessoa e em Redefinir senha. Pode mandar um link, em que ela escolhe outra senha, ou informar uma senha provisória, que o site pede para trocar na entrada</td>
 </tr>
 <tr>
 <td>O único administrador, neste computador</td>
@@ -422,8 +430,8 @@ executado quantas vezes for preciso, sem apagar dados. Atualize primeiro o banco
 <p>Faça isto antes de a equipe começar a usar. Restaurar troca tudo o que está no site da internet pelo
 que está no arquivo; só os usuários ficam.</p>
 <ol>
-<li>No site da internet, crie os usuários com os mesmos e-mails. As senhas não vão no backup, e o
-e-mail igual mantém cada pessoa nas suas escalas.</li>
+<li>No site da internet, crie as pessoas com os mesmos usuários ou e-mails. As senhas não vão no
+backup, e o login igual mantém cada pessoa nas suas escalas.</li>
 <li>No site deste computador, em Configurações, clique em Baixar backup.</li>
 <li>No site da internet, em Configurações, clique em Restaurar e escolha o arquivo.</li>
 </ol>
@@ -452,7 +460,8 @@ e-mail igual mantém cada pessoa nas suas escalas.</li>
 <a href="https://supabase.com/docs/guides/platform/free-project-pausing" target="_blank" rel="noopener">pausa</a> do Supabase.</p>
 <h2 id="2-se-o-único-administrador-esquecer-a-senha">Se o único administrador esquecer a senha</h2>
 <p>No Supabase, abra SQL Editor e execute isto, com o e-mail dele e uma senha provisória. O site pede
-outra quando ele entrar.</p>
+outra quando ele entrar. Se ele entra com um usuário, como <code>ana.souza</code>, use <code>ana.souza@usuario.invalid</code>:
+é assim que o banco guarda.</p>
 <pre><code class="language-sql">create extension if not exists pgcrypto with schema extensions;
 with pessoa as (
   update auth.users set encrypted_password = extensions.crypt(&#39;SENHA PROVISÓRIA&#39;, extensions.gen_salt(&#39;bf&#39;))

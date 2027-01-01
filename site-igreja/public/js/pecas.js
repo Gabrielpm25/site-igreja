@@ -52,9 +52,22 @@ export const programa = (e, conteudo) => html`<article class="programa">
 
 // O mesmo para um conteúdo maior: no celular ele passa por baixo da folhinha e usa a largura toda.
 // Em um dia com mais de um evento, só o primeiro leva a folhinha.
-export const programaLargo = (e, conteudo, comData) => html`<article class="programa largo" data-evento="${e.id}">
-  ${comData && folhinha(e.data)}<time>${horaCurta(e.hora)}</time><i class="${classeCor(e.tags)}"></i>
+export const programaLargo = (e, conteudo, comData, ano) => html`<article class="programa largo" data-evento="${e.id}">
+  ${comData && folhinha(e.data, ano)}<time>${horaCurta(e.hora)}</time><i class="${classeCor(e.tags)}"></i>
   <div class="nome">${nomeDoEvento(e)}</div><div class="dentro">${conteudo}</div></article>`;
+
+// Quem faz aniversário no mesmo dia, com um bolo só. `escrever` desenha cada pessoa. Quando são
+// muitas, os nomes usam a largura toda e, com `limite`, os outros esperam um toque para aparecer.
+export const aniversarios = (pessoas, escrever, { titulo, classe = '', limite = pessoas.length } = {}) => html`<div class="aniversarios ${classe} ${pessoas.length > 3 ? 'muitos' : ''}">
+  ${icone('aniversariantes')}<div>${titulo && html`<p>${titulo}</p>`}<ul>${pessoas.map((p, i) =>
+    html`<li class="aniversario" ${i < limite ? '' : 'hidden'}>${escrever(p)}</li>`)}</ul>
+  ${pessoas.length > limite && html`<button type="button" class="botao simples" data-aniversarios>Mostrar mais ${pessoas.length - limite}</button>`}</div></div>`;
+export const ligarAniversarios = (el) => el.addEventListener('click', (ev) => {
+  const botao = ev.target.closest('[data-aniversarios]');
+  if (!botao) return;
+  for (const li of botao.parentElement.querySelectorAll('[hidden]')) li.hidden = false;
+  botao.remove();
+});
 
 // ----------------------------------------------------------------- Culto
 

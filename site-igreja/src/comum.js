@@ -37,9 +37,10 @@ export async function respostaDoSupabase(env, caminho, opcoes = {}) {
 
   const dados = await resposta.json().catch(() => null);
   const codigo = dados?.error_code || dados?.code;
-  if (codigo === 'email_exists') throw new Erro(409, 'Já existe um usuário com este e-mail.');
+  if (codigo === 'email_exists') throw new Erro(409, 'Já existe alguém com este usuário ou e-mail.');
   if (codigo === 'weak_password') throw new Erro(400, 'Senha fraca. Use uma senha mais longa, com letras e números.');
-  if (codigo === 'email_address_invalid') throw new Erro(400, 'Este e-mail não é válido.');
+  // O nome e a senha já foram conferidos antes de chegar lá: o que sobra para recusar é o e-mail.
+  if (['email_address_invalid', 'validation_failed'].includes(codigo)) throw new Erro(400, 'Este e-mail não é válido.');
   if (['PT422', 'PGRST102'].includes(codigo)) throw new Erro(400, 'Este arquivo não é um backup do site.');
   if (codigo === 'user_not_found') throw new Erro(404, 'Usuário não encontrado.');
   console.error('Supabase', resposta.status, caminho.split('?')[0], codigo);

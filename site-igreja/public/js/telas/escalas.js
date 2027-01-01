@@ -1,13 +1,37 @@
 // As abas Escalas e Liturgia são a mesma tela: os eventos do período, cada um com a sua escala ou
 // a sua liturgia. Quem tem a permissão monta e edita ali mesmo.
-import { html, avisar, explicar, janela, MESES, hoje, paraIso, porData, dataCurta, horaCurta } from '../base.js';
+import { html, avisar, explicar, janela, MESES, hoje, paraData, paraIso, porData, dataCurta, horaCurta, outroAno } from '../base.js';
 import { icone } from '../icones.js';
 import { capa, vazio, programaLargo, equipe, lembrarGrupos, participo } from '../pecas.js';
-import { consultarTudo, pode } from '../dados.js';
+import { escolherPeriodo, nomePeriodo, porExtenso } from '../periodo.js';
+import { consultar, consultarTudo, pode } from '../dados.js';
 import { criarEvento } from './agenda.js';
 import { botaoIncluirNa, ligarMontagem, montagem } from './montagem.js';
 
 const POR_VEZ = 8; // eventos na janela de escolher, antes de "Mostrar mais"
+const PASSADAS = 10; // eventos que já passaram, a cada "Mostrar mais antigas"
+const PAGINA = 60; // eventos lidos por vez do banco, para achar esses
+
+// O que vem depois de #/escalas/ no endereço: "passadas", um mês, um dia ou dois dias, como
+// 2026-12-05_2026-12-20. Sem nada, ou com uma data que não existe, são as próximas.
+function lerEndereco(parametro) {
+  if (parametro === 'passadas') return { passadas: true };
+  if (/^20\d\d-(0[1-9]|1[0-2])$/.test(parametro)) {
+    const [ano, m] = parametro.split('-').map(Number);
+    return { mes: parametro, inicio: `${parametro}-01`, fim: paraIso(new Date(ano, m, 0)) };
+  }
+  const [inicio, fim = inicio] = parametro.split('_');
+  const existe = (iso) => /^20\d\d-\d\d-\d\d$/.test(iso) && paraIso(paraData(iso)) === iso;
+  if (existe(inicio) && existe(fim) && inicio <= fim) return { datas: [inicio, fim], inicio, fim };
+  // De hoje até o fim do mês que vem.
+  const d = paraData(hoje());
+  return { inicio: hoje(), fim: paraIso(new Date(d.getFullYear(), d.getMonth() + 2, 0)) };
+}
+// O mês inteiro escolhido no calendário vira o endereço do mês, que tem o anterior e o seguinte ao lado.
+function paraEndereco([inicio, fim]) {
+  const mes = inicio.slice(0, 7);
+  return lerEndereco(mes).inicio === inicio && lerEndereco(mes).fim === fim ? mes : inicio === fim ? inicio : `${inicio}_${fim}`;
+}
 
 // A escala e a liturgia são sempre de um evento da Agenda; aqui a pessoa diz de qual.
 async function escolherEvento({ parte, nome, inicio, perfil, aoEscolher }) {
@@ -42,38 +66,60 @@ async function escolherEvento({ parte, nome, inicio, perfil, aoEscolher }) {
   });
 }
 
-// `parte` é a tabela e a área da permissão, `ver` desenha a escala ou a liturgia para quem só lê, e
+// `parte` é a tabela e a área da permissão, `passadas` é o título delas, `ver` desenha a escala ou a liturgia para quem só lê, e
 // `aparece` diz quais eventos entram na lista. Com `dobra`, só o dia mais próximo já vem aberto.
-export function aba({ parte, titulo, nome, ver, aparece, dobra = false }) {
-  let soMinhas = false; // continua valendo ao trocar de mês
+export function aba({ parte, titulo, passadas, nome, ver, aparece, dobra = false }) {
+  let soMinhas = false; // continua valendo ao trocar de data
+  let quantas = PASSADAS; // as que já passaram e estão à mostra; vale também ao abrir uma e voltar
   let editando = null; // evento com os botões de editar à mostra
   let ficar = false; // a tela está só se redesenhando, e a edição continua aberta
   let destino = null; // evento recém-escolhido: a tela rola até ele
   const abertos = new Map(); // os que a pessoa abriu ou fechou
+  let dono = null; // de quem são essas escolhas: outra pessoa pode entrar no mesmo aparelho
 
   return async function montar(el, { perfil, parametro, recarregar: abrirDeNovo }) {
+    if (dono !== perfil.id) { dono = perfil.id; soMinhas = false; abertos.clear(); }
     if (!ficar) editando = null;
     ficar = false;
     const recarregar = () => { ficar = true; return abrirDeNovo(); };
-    // Sem mês escolhido, mostra de hoje até o fim do mês que vem.
-    const mes = /^20\d\d-(0[1-9]|1[0-2])$/.test(parametro) ? parametro : null;
-    const atual = hoje().slice(0, 7);
-    const [ano, m] = (mes ?? atual).split('-').map(Number);
-    const vizinho = (passo) => paraIso(new Date(ano, m - 1 + passo, 1)).slice(0, 7);
-    const nomeMes = (iso) => MESES[Number(iso.slice(5)) - 1];
-    const [inicio, fim] = [mes ? `${mes}-01` : hoje(), `${vizinho(mes ? 1 : 2)}-01`];
-    const eventos = await consultarTudo((b) => b.from('eventos').select('id, data, hora, titulo, local, tags(cor), escalas(*), liturgia(*)')
-      .gte('data', inicio).lt('data', fim).order('data').order('hora').order('id')
-      .order('ordem', { referencedTable: 'liturgia' }).order('id', { referencedTable: 'liturgia' }));
+    const { passadas: soPassadas, mes, datas, inicio, fim } = lerEndereco(parametro);
+    const visiveis = () => eventos.filter((e) => e.id === editando
+      || (aparece(e, perfil) && (!soMinhas || participo(e, perfil))));
+    const buscar = (b, filtrar, ascending) => filtrar(b.from('eventos')
+      .select('id, data, hora, titulo, local, tags(cor), escalas(*), liturgia(*)'))
+      .order('data', { ascending }).order('hora').order('id')
+      .order('ordem', { referencedTable: 'liturgia' }).order('id', { referencedTable: 'liturgia' });
+    const eventos = soPassadas ? [] : await consultarTudo((b) => buscar(b, (q) => q.gte('data', inicio).lte('data', fim), true));
+    // As que já passaram vêm da mais recente para a mais antiga, aos poucos. Lê até achar uma além
+    // das que vai mostrar, para saber se o "Mostrar mais antigas" ainda tem o que trazer.
+    let acabou = !soPassadas;
+    const completar = async () => {
+      while (!acabou && visiveis().length <= quantas) {
+        const de = eventos.length;
+        const lidos = await consultar((b) => buscar(b, (q) => q.lt('data', hoje()), false).range(de, de + PAGINA - 1));
+        if (eventos.length !== de) continue; // outro toque já trouxe estas
+        eventos.push(...lidos);
+        acabou = lidos.length < PAGINA;
+      }
+    };
+    if (!soPassadas) quantas = PASSADAS;
+    await completar();
 
-    const botaoMes = (iso) => html`<a class="botao simples" href="#/${parte}/${iso}" ${iso === mes ? html`aria-current="true"` : ''}>${nomeMes(iso)}</a>`;
+    const nomeMes = (iso) => MESES[Number(iso.slice(5, 7)) - 1];
+    const vizinho = (passo) => {
+      const iso = paraIso(new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)) - 1 + passo, 1)).slice(0, 7);
+      return html`<a class="botao simples" href="#/${parte}/${iso}">${nomeMes(iso)}</a>`;
+    };
+    const atalho = (endereco, texto, marcado) => html`<a class="botao simples" href="#/${endereco}" ${marcado ? html`aria-current="true"` : ''}>${texto}</a>`;
     el.innerHTML = html`${capa({
-      titulo: mes ? `${titulo} de ${nomeMes(mes).toLowerCase()} de ${ano}` : titulo,
+      titulo: soPassadas ? passadas : mes ? `${titulo} de ${nomeMes(mes).toLowerCase()} de ${mes.slice(0, 4)}`
+        : datas ? `${titulo} de ${porExtenso(datas)}` : titulo,
       desenho: parte,
       acoes: pode(perfil, parte, 'criar') && html`<button type="button" class="botao" data-montar>${icone('incluir')}Montar ${nome}</button>`,
       depois: html`<div class="escolha">
-        <a class="botao simples" href="#/${parte}" ${mes ? '' : html`aria-current="true"`}>Próximas</a>
-        ${(mes ? [-1, 0, 1] : [0, 1, 2]).map((passo) => botaoMes(vizinho(passo)))}
+        ${atalho(parte, 'Próximas', !soPassadas && !mes && !datas)}${atalho(`${parte}/passadas`, 'Passadas', soPassadas)}
+        ${mes && vizinho(-1)}<button type="button" class="botao simples" data-calendario
+          aria-pressed="${Boolean(mes || datas)}">${icone('agenda')}${mes ? nomeMes(mes) : datas ? nomePeriodo(datas) : 'Escolher datas'}</button>${mes && vizinho(1)}
         <button type="button" class="botao simples separado" data-minhas>${icone('conta')}Só as minhas</button></div>`,
     })}<div class="corpo" data-lista></div>`;
 
@@ -98,11 +144,12 @@ export function aba({ parte, titulo, nome, ver, aparece, dobra = false }) {
     const lista = el.querySelector('[data-lista]');
     const desenhar = () => {
       el.querySelector('[data-minhas]').setAttribute('aria-pressed', String(soMinhas));
-      const dias = porData(eventos.filter((e) => e.id === editando
-        || (aparece(e, perfil) && (!soMinhas || participo(e, perfil)))));
+      const todos = visiveis();
+      const dias = porData(soPassadas ? todos.slice(0, quantas) : todos);
       lista.innerHTML = dias.length ? html`${dias.map(([, doDia], d) =>
-        doDia.map((e, i) => programaLargo(e, conteudo(e, d === 0), i === 0)))}`
-        : vazio(parte, soMinhas ? `Nenhuma ${nome} com o seu nome` : `Nenhuma ${nome} ainda`);
+        doDia.map((e, i) => programaLargo(e, conteudo(e, d === 0), i === 0, soPassadas && outroAno(e.data))))}
+        ${soPassadas && todos.length > quantas && html`<button type="button" class="botao simples antigas" data-antigas>Mostrar mais antigas</button>`}`
+        : vazio(parte, `Nenhuma ${nome} ${soMinhas ? 'com o seu nome' : soPassadas ? 'passada' : datas || fim < hoje() ? 'nestas datas' : 'ainda'}`);
     };
     desenhar();
     lembrarGrupos(el, abertos);
@@ -111,7 +158,7 @@ export function aba({ parte, titulo, nome, ver, aparece, dobra = false }) {
       editando = destino = id;
       soMinhas = false;
       ficar = true;
-      if (data >= inicio && data < fim) recarregar();
+      if (data >= inicio && data <= fim) recarregar();
       else location.hash = `#/${parte}/${data.slice(0, 7)}`;
     };
     ligarMontagem(el, {
@@ -119,17 +166,27 @@ export function aba({ parte, titulo, nome, ver, aparece, dobra = false }) {
       recarregar,
       eventoDe: (botao) => eventos.find((e) => e.id === botao.closest('[data-evento]')?.dataset.evento),
       daTela: {
-        minhas() { soMinhas = !soMinhas; desenhar(); },
+        async minhas() {
+          soMinhas = !soMinhas;
+          quantas = PASSADAS;
+          try { await completar(); } finally { desenhar(); }
+        },
+        async antigas() {
+          quantas += PASSADAS;
+          try { await completar(); } finally { desenhar(); }
+        },
+        calendario: () => escolherPeriodo(mes || datas ? [inicio, fim] : null,
+          (novas) => { location.hash = `#/${parte}/${paraEndereco(novas)}`; }, { mesInteiro: true }),
         abrir(e) { editando = e.id; desenhar(); },
         pronto(e) { editando = null; abertos.set(e.id, true); desenhar(); },
-        // No mês atual, os dias que já passaram não entram.
-        montar: () => escolherEvento({ parte, nome, inicio: mes && mes !== atual ? inicio : hoje(), perfil, aoEscolher }),
+        // Os dias que já passaram só entram quando a pessoa está em datas que já passaram inteiras.
+        montar: () => escolherEvento({ parte, nome, inicio: inicio > hoje() || fim < hoje() ? inicio : hoje(), perfil, aoEscolher }),
       },
     });
     if (destino) {
       const id = destino;
       destino = null;
-      requestAnimationFrame(() => el.querySelector(`[data-evento="${id}"]`)?.scrollIntoView());
+      el.querySelector(`[data-evento="${id}"]`)?.setAttribute('data-destino', ''); // app.js rola até ele
     }
   };
 }
@@ -137,6 +194,7 @@ export function aba({ parte, titulo, nome, ver, aparece, dobra = false }) {
 export const montar = aba({
   parte: 'escalas',
   titulo: 'Escalas',
+  passadas: 'Escalas passadas',
   nome: 'escala',
   ver: equipe,
   aparece: (e, perfil) => e.escalas.length > 0 || participo(e, perfil),

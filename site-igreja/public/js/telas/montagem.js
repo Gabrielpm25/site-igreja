@@ -68,7 +68,7 @@ async function editarMomento(evento, item, perfil, recarregar) {
         <label>Tipo<select name="tipo">${opcoes(MOMENTOS, i.tipo)}</select></label>
         <label>Horário<input name="horario" type="time" value="${horaCurta(i.horario)}" data-falta="Informe um horário válido."></label>
       </div>
-      <label>Nome do momento<input name="momento" maxlength="120" value="${i.momento}"></label>
+      <label>Nome do momento<input name="momento" maxlength="120" value="${i.momento === nomeDoTipo(i.tipo) ? '' : i.momento}"></label>
       <label data-hino>Número do hino<input name="hino" inputmode="numeric" pattern="[0-9]{1,4}" value="${i.hino}" data-falta="O hino é só o número, com até 4 algarismos."></label>
       <label data-musica>Música<input name="musica" maxlength="160" value="${i.musica}"></label>
       ${campoPessoa(pessoas, i, 'Ninguém')}
@@ -254,16 +254,17 @@ export function ligarMontagem(el, { perfil, recarregar, eventoDe, daTela = {} })
     else if ('escala' in dataset) await editarEscala(evento, evento.escalas.find((s) => s.id === dataset.escala), perfil, recarregar);
     else if ('lixeira' in dataset) excluirItem(dataset.lixeira, evento[dataset.lixeira].find((x) => x.id === dataset.id), recarregar);
   };
+  let ocupado = false; // desativar o botão tiraria o foco dele
   el.addEventListener('click', async (ev) => {
     const botao = ev.target.closest('button');
-    if (!botao) return;
-    botao.disabled = true;
+    if (!botao || ocupado) return;
+    ocupado = true;
     try {
       await agir(botao);
     } catch (erro) {
       avisar(explicar(erro));
     } finally {
-      botao.disabled = false;
+      ocupado = false;
     }
   });
 }

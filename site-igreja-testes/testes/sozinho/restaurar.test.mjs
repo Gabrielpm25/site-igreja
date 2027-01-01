@@ -47,6 +47,7 @@ passo('Restaurar traz tudo de volta como estava', async () => {
   await gravou(servidor.from('tags').update({ nome: 'Outro nome', cor: 'rosa' }).eq('nome', 'Culto'));
   await gravou(servidor.from('visitantes').insert({ nome: 'Chegou depois', data: '2027-01-02' }));
   await servidor.auth.admin.deleteUser(colega.id); // saiu depois do backup
+  await gravou(servidor.from('perfis').update({ nome: 'Quem Restaurou' }).eq('id', eu.id).select()); // corrigido depois do backup
 
   await escolher(salvarComo('backup.json', original));
   await p.waitForSelector('[data-resumo] .numeros');
@@ -57,8 +58,9 @@ passo('Restaurar traz tudo de volta como estava', async () => {
   assert.ok(JSON.parse(readFileSync(path.join(PASTA, 'copia.json'), 'utf8')).visitantes.some((v) => v.nome === 'Chegou depois'), 'dá para voltar atrás');
 
   const depois = await gravou(servidor.rpc('backup'));
-  const semLogin = (b) => ({ ...b, escalas: b.escalas.map((e) => (e.perfil_id === colega.id ? { ...e, perfil_id: null } : e)) });
-  assert.deepEqual(semOrdem(depois), semOrdem(semLogin(original)), 'só muda o login de quem não existe mais');
+  const semLogin = (b) => ({ ...b, escalas: b.escalas.map((e) => (e.perfil_id === colega.id ? { ...e, perfil_id: null }
+    : e.perfil_id === eu.id ? { ...e, responsavel: 'Quem Restaurou' } : e)) });
+  assert.deepEqual(semOrdem(depois), semOrdem(semLogin(original)), 'só mudam o login de quem não existe mais e o nome de quem foi corrigido');
   assert.ok(depois.escalas.some((e) => e.responsavel === colega.nome), 'o nome de quem saiu continua na escala');
 
   const novas = await gravou(servidor.from('historico').select('item').gt('id', antes[0].id).order('id'));

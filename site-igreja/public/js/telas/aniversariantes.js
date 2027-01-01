@@ -1,7 +1,7 @@
 import { html, opcoes, MESES, hoje, somarDias, porData, semAcento } from '../base.js';
 import { icone } from '../icones.js';
 import { consultarTudo, pode } from '../dados.js';
-import { capa, botaoIncluir, campoBusca, jornada, lembrarGrupos, recolhido, vazio } from '../pecas.js';
+import { aniversarios, capa, botaoIncluir, campoBusca, jornada, lembrarGrupos, recolhido, vazio } from '../pecas.js';
 import { abrirCadastro, botaoDoItem, exigirTexto, ligarLista } from './cadastro.js';
 
 const DIAS_DO_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -100,8 +100,7 @@ export async function montar(el, { perfil, recarregar }) {
     acoes: pode(perfil, 'aniversariantes', 'criar') && botaoIncluir('Incluir aniversariante'),
     depois: pessoas.length > 0 && campoBusca('Buscar nome'),
   })}<div class="corpo">${pessoas.length ? html`<section class="grupo" data-semana><h2>Próximos 7 dias</h2>
-      ${semana.length ? html`<div class="festa">${porData(semana).map(([data, doDia]) => jornada(data,
-        html`${doDia.map((p) => html`<p class="aniversario">${icone('aniversariantes')}<span>${nome(p)}</span></p>`)}`))}</div>`
+      ${semana.length ? html`<div class="festa">${porData(semana).map(([data, doDia]) => jornada(data, aniversarios(doDia, nome)))}</div>`
         : vazio('aniversariantes', 'Ninguém nos próximos 7 dias')}</section>
       <section class="grupo"><h2>O ano todo</h2><div data-meses></div></section>`
       : vazio('aniversariantes', 'Nenhum aniversariante ainda')}</div>`;
@@ -111,7 +110,8 @@ export async function montar(el, { perfil, recarregar }) {
   const meses = el.querySelector('[data-meses]');
   const busca = el.querySelector('[type=search]');
   largo ??= matchMedia('(min-width:861px)');
-  const lista = (doMes) => html`<ul class="datas">${doMes.map((p) => html`<li><b>${p.dia}</b><div>${nome(p)}</div>
+  // Quem faz no mesmo dia que o anterior fica junto dele, e o número aparece uma vez só.
+  const lista = (doMes) => html`<ul class="datas">${doMes.map((p, i) => html`<li class="${doMes[i - 1]?.dia === p.dia ? 'mesmo' : ''}"><b>${p.dia}</b><div>${nome(p)}</div>
     ${botaoDoItem(perfil, 'aniversariantes', p, p.nome)}</li>`)}</ul>`;
   const mostrar = () => {
     const procura = semAcento(busca.value.trim());

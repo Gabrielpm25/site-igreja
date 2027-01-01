@@ -1,7 +1,7 @@
-import { html, emLista, explicar, hoje, somarDias, paraData, dataCurta, dataLonga, diaEMes, diaMes, outroAno, porData, primeiroNome } from '../base.js';
+import { html, emLista, explicar, hoje, somarDias, paraData, dataCurta, diaEMes, diaMes, outroAno, porData, primeiroNome } from '../base.js';
 import { icone } from '../icones.js';
-import { capa, vazio, jornada, programa, equipe, ordem, participo } from '../pecas.js';
-import { escolherPeriodo, nomePeriodo } from '../periodo.js';
+import { aniversarios, capa, vazio, jornada, ligarAniversarios, programa, equipe, ordem, participo } from '../pecas.js';
+import { escolherPeriodo, nomePeriodo, porExtenso } from '../periodo.js';
 import { consultarTudo } from '../dados.js';
 import { anunciosDoPeriodo, mural } from './anuncios.js';
 import { aniversariantesDoPeriodo } from './aniversariantes.js';
@@ -23,13 +23,7 @@ function periodo() {
 // Quem escolhe no calendário um dia de outro ano vê o ano no título.
 const comAno = (iso) => `${diaEMes(iso)}${Array.isArray(escolha) && outroAno(iso) ? ` de ${outroAno(iso)}` : ''}`;
 
-function titulo([inicio, fim]) {
-  if (inicio === fim) {
-    return `Programação de ${inicio === hoje() ? 'hoje' : dataLonga(inicio).split(',')[0].toLowerCase()}, ${comAno(inicio)}`;
-  }
-  const mesmoMes = inicio.slice(0, 7) === fim.slice(0, 7);
-  return `Programação de ${mesmoMes ? paraData(inicio).getDate() : comAno(inicio)} a ${comAno(fim)}`;
-}
+const titulo = (datas) => `Programação de ${porExtenso(datas, comAno)}`;
 
 // Diz se a pessoa está na escala e, em um período, em quais dias.
 function minhaEscala(eventos, perfil, umDia) {
@@ -39,12 +33,12 @@ function minhaEscala(eventos, perfil, umDia) {
       : html`: <span>${emLista(dias)}</span>`;
     return html`<p class="resposta sim">${icone('sim')}<span>Você está na escala${quais}</span></p>`;
   }
-  if (eventos.some((e) => e.escalas.length)) return html`<p class="resposta">Você não está na escala</p>`;
+  if (eventos.some((e) => e.escalas.some((s) => s.responsavel))) return html`<p class="resposta">Você não está na escala</p>`;
   // Sem ninguém escalado, dizer "você não está" faria a pessoa achar que está livre.
-  return eventos.length > 0 && html`<p class="resposta">A escala ainda não saiu</p>`;
+  return eventos.some((e) => e.data >= hoje()) && html`<p class="resposta">A escala ainda não saiu</p>`;
 }
 
-const aniversario = (p) => html`<p class="aniversario ao-lado">${icone('aniversariantes')}<span><strong>${p.nome}</strong><span>Aniversário</span></span></p>`;
+const ANIVERSARIOS = 6; // nomes de um dia à mostra em um período, para não empurrar o resto da programação
 
 async function carregar(perfil) {
   const [inicio, fim] = periodo();
@@ -61,7 +55,13 @@ async function carregar(perfil) {
   // Ela já mostra os momentos da pessoa, que então não se repetem na equipe.
   const evento = (e) => programa(e, (e.liturgia.length > 0 || e.escalas.length > 0) && html`<div class="culto">
     ${umDia && e.liturgia.length > 0 && ordem(e, perfil)}${equipe(umDia ? { ...e, liturgia: [] } : e, perfil)}</div>`);
-  const doDia = (itens) => html`${itens.map((i) => (i.titulo ? evento(i) : aniversario(i)))}`;
+  const festa = (pessoas) => aniversarios(pessoas, (p) => html`<strong>${p.nome}</strong>${pessoas.length === 1 && html`<span>Aniversário</span>`}`, {
+    classe: 'ao-lado', titulo: pessoas.length > 1 && `${pessoas.length} aniversários`, limite: umDia ? undefined : ANIVERSARIOS,
+  });
+  const doDia = (itens) => {
+    const pessoas = itens.filter((i) => !i.titulo);
+    return html`${itens.filter((i) => i.titulo).map(evento)}${pessoas.length > 0 && festa(pessoas)}`;
+  };
   const dias = porData([...eventos, ...aniversariantes].sort((a, b) => a.data.localeCompare(b.data)));
 
   return {
@@ -123,6 +123,7 @@ export async function montar(el, { perfil }) {
   };
   cabeca.setAttribute('aria-live', 'polite');
   marcar();
+  ligarAniversarios(resultado);
   el.querySelector('.escolha').addEventListener('click', (ev) => {
     const id = ev.target.closest('[data-periodo]')?.dataset.periodo;
     if (id) escolher(id);

@@ -49,7 +49,8 @@ const lugar = (desenho, nome, detalhe, ligado, acao) => html`<li class="${ligado
 function situacaoDoBackup(b) {
   if (b.falhas.length) return alerta('Falhou');
   if (!b.quando) return alerta('Nenhum ainda');
-  return paraIso(new Date(b.quando)) < somarDias(hoje(), -7) ? alerta('Atrasado') : certo('Em dia');
+  // A mesma conta do banco, que põe o ponto vermelho no menu.
+  return Date.now() - new Date(b.quando) > 7 * 864e5 ? alerta('Atrasado') : certo('Em dia');
 }
 const backup = (b, local) => bloco('backup', 'Backup', situacaoDoBackup(b), html`
   ${b.quando && html`<p>Último: <b>${quando(b.quando)}</b>, ${ONDE[b.onde]}</p>`}
@@ -87,12 +88,12 @@ async function ligarDrive(b, recarregar) {
     titulo: 'Backup no Google Drive',
     botao: 'Ligar e testar',
     corpo: html`
-      ${b.drive && html`<p><a href="${b.drive}" target="_blank" rel="noopener">Abrir a pasta dos backups</a></p>`}
+      ${b.drive && html`<a class="botao simples" href="${b.drive}" target="_blank" rel="noopener">${icone('pasta')}Abrir a pasta dos backups</a>`}
       <ol class="passos">
         <li>Com a conta Google da igreja, abra <a href="https://script.google.com/create" target="_blank" rel="noopener">script.google.com/create</a></li>
         <li>Apague o que aparecer lá e cole este código:
           <button type="button" class="botao simples" data-copiar>${icone('copiar')}Copiar código</button>
-          <details><summary>Ver o código</summary><pre class="convite">${codigo}</pre></details></li>
+          <details class="dobra"><summary><span class="fechada">Ver o código</span><span class="aberta">Fechar o código</span>${icone('proximo')}</summary><pre class="convite">${codigo}</pre></details></li>
         <li>Toque em <b>Implantar</b>, depois em <b>Nova implantação</b>, e escolha o tipo <b>App da Web</b></li>
         <li>Em <b>Quem pode acessar</b>, escolha <b>Qualquer pessoa</b>. Toque em <b>Implantar</b> e autorize.
           O Google avisa que não conhece o app, porque o código é seu: siga em <b>Avançado</b></li>
